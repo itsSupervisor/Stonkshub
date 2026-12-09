@@ -47,9 +47,9 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
-// Só para desenvolvimento: LAUNCHER_DEPURAR=1 abre a depuração do Chromium em 127.0.0.1:9229
+// Só para desenvolvimento: LAUNCHER_DEPURAR=1 abre a depuração do Chromium em 127.0.0.1:9229 (ou na porta de LAUNCHER_DEPURAR_PORTA)
 // (permite ler o texto das páginas para ajustar o leitor). Nunca ligar em produção.
-if (process.env.LAUNCHER_DEPURAR === '1' && !app.isPackaged) app.commandLine.appendSwitch('remote-debugging-port', '9229');
+if (process.env.LAUNCHER_DEPURAR === '1' && !app.isPackaged) app.commandLine.appendSwitch('remote-debugging-port', /^\d{4,5}$/.test(process.env.LAUNCHER_DEPURAR_PORTA || '') ? process.env.LAUNCHER_DEPURAR_PORTA : '9229');
 
 // Travas de navegação, permissões e IPC para todas as janelas (ver blindagem.js).
 const prefixoUi = blindar({ app, session, BrowserWindow, pastaUi: path.join(RAIZ, 'src', 'ui') });
