@@ -7,6 +7,7 @@ export const FPS = [15, 30, 60, 0]; // 0 = sem limite
 export const RECARGA_HORAS = [0, 1, 2, 4, 6, 12]; // 0 = nunca
 export const FPS_ECONOMIA = 2; // quadros por segundo com o launcher fora da tela
 export const ECONOMIA_APOS_MS = 2 * 60_000;
+export const MODOS_JOGO = ['normal', 'economia', 'ultra']; // '' = o launcher não mexe no modo do jogo
 export const TOQUE_RECENTE_MS = 10 * 60_000; // conta mexida há pouco não é recarregada
 
 export const PADRAO = {
@@ -17,6 +18,7 @@ export const PADRAO = {
   fps: 0,
   economia: false,
   recarregarHoras: 0,
+  modoJogo: '',
 };
 
 export function validarAjustes(bruto = {}, base = PADRAO) {
@@ -29,6 +31,7 @@ export function validarAjustes(bruto = {}, base = PADRAO) {
     iniciarMinimizado: bool('iniciarMinimizado'),
     fps: FPS.includes(Number(b.fps)) ? Number(b.fps) : base.fps,
     economia: bool('economia'),
+    modoJogo: MODOS_JOGO.includes(b.modoJogo) ? b.modoJogo : base.modoJogo,
     recarregarHoras: RECARGA_HORAS.includes(Number(b.recarregarHoras)) ? Number(b.recarregarHoras) : base.recarregarHoras,
   };
 }

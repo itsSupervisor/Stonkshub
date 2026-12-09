@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebContentsView, session } from 'electron';
 import { scriptLeitor, scriptClicarBotao } from './leitor.js';
-import { scriptIrParaHunt, scriptListarAreas, scriptRankingHunt, scriptBonusJogo, scriptSubirTorre, scriptLerTorre } from './acoes-jogo.js';
+import { scriptIrParaHunt, scriptListarAreas, scriptRankingHunt, scriptBonusJogo, scriptSubirTorre, scriptLerTorre, scriptModoDoJogo } from './acoes-jogo.js';
 import { validarTorre, estadoDoDia, deveSubirTorre, resultadoDaTorre, nomeDoAlvo, TENTATIVAS_POR_DIA } from './torre.js';
 import { scriptVigiaShiny, lerShinys, textoShiny } from './shiny.js';
 import { decidir, podeTrocar, estaNaHunt, escolherHunt, objetivoDaHunt, diaDasCotas, REGRAS_PADRAO } from './automacao.js';
@@ -439,6 +439,40 @@ export class Conta {
     }
   }
 
+  // ---------- Modo do jogo (Normal, Economia, Ultra Economia) ----------
+  // O launcher aplica o modo escolhido uma vez por conta (no clique do botão, ou na primeira leitura depois de abrir o
+  // launcher). Depois disso o jogo guarda a escolha; se a pessoa mudar pelo próprio jogo, o launcher não briga com ela.
+  definirModoJogo(modo) {
+    this.modoJogo = modo || '';
+    this.modoPendente = !!this.modoJogo;
+    this.modoFalhas = 0;
+  }
+
+  // Logo depois do clique: aplica já, se a conta estiver jogando e livre (senão fica para a próxima rodada).
+  async trocarModoJogoAgora() {
+    if (this.ocupada || this.pausada || !this.ultimaLeitura || this.ultimaLeitura.estado !== 'jogando') return;
+    this.ocupada = true;
+    try {
+      await this.aplicarModoJogo();
+    } finally {
+      this.ocupada = false;
+    }
+  }
+
+  async aplicarModoJogo(wc = this.webContents) {
+    if (!this.modoPendente || !wc) return;
+    const r = await comLimite(wc.executeJavaScript(scriptModoDoJogo(this.modoJogo), true), 20_000, 'a troca de modo demorou demais').catch((e) => ({ ok: false, motivo: String(e.message || e) }));
+    if (r && r.ok) {
+      this.modoPendente = false;
+      if (r.mudou) this.registrar(`modo do jogo: ${this.modoJogo}`);
+    } else {
+      // Três tentativas (uma por rodada); depois desiste até o próximo clique, para não ficar abrindo as Configurações.
+      this.modoFalhas = (this.modoFalhas || 0) + 1;
+      if (this.modoFalhas >= 3) this.modoPendente = false;
+      this.registrar(`não consegui trocar o modo do jogo: ${String((r && r.motivo) || 'sem resposta').slice(0, 150)}`);
+    }
+  }
+
   // ---------- Torre Eterna ----------
   definirTorre(regras) {
     this.torre = validarTorre(regras);
@@ -713,6 +747,7 @@ export class Conta {
         const shinys = lerShinys(await comLimite(wc.executeJavaScript(scriptVigiaShiny(), true), ESPERA_LEITURA_MS, 'a leitura de shiny demorou demais').catch(() => null));
         for (const pk of shinys) this.avisar(this, `Shiny novo: ${pk.nome} ✦`, textoShiny(pk), { notificar: true });
         await this.lerTorre();
+        await this.aplicarModoJogo(wc);
       }
       await this.reagir(leitura);
       await this.verificarTorre(leitura).catch((erro) => this.registrar(`torre: ${String(erro.message || erro).slice(0, 200)}`));

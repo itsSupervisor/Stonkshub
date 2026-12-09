@@ -32,10 +32,15 @@
     <button type="button" class="lnk" id="btn-celular" title="Ver e controlar pelo celular (StonksHUB)">Celular</button>
     <button type="button" class="lnk" id="btn-skins" title="Trocar a aparência do launcher">Skins</button>
     <button type="button" class="lnk" id="btn-ajustes" title="Rodar no fundo, repouso, início com o sistema, FPS e recarga">Ajustes</button>
-    <div class="seg" role="group" aria-label="Modo de exibição">
+    <div class="seg" data-tipo="ver" role="group" aria-label="Modo de exibição">
       <button type="button" data-modo="grid">Grid</button>
       <button type="button" data-modo="colunas">Colunas</button>
       <button type="button" data-modo="foco">Foco</button>
+    </div>
+    <div class="seg eco" id="modo-jogo" role="group" aria-label="Modo do jogo (economia)">
+      <button type="button" data-eco="normal" title="Jogo normal, com o mapa e as animações da batalha">Normal</button>
+      <button type="button" data-eco="economia" title="Modo Economia do jogo: desliga a cena da batalha e a caça continua igual no servidor. Gasta bem menos processamento">Economia</button>
+      <button type="button" data-eco="ultra" title="Modo Ultra Economia do jogo: a tela vira só uma caixa com XP, ouro e drops. O mais leve: menos memória, placa de vídeo e processador">Ultra</button>
     </div>
   </div>
 </nav>

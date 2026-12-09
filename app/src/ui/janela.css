@@ -57,6 +57,7 @@ button { font: inherit; color: inherit; }
 .seg { display: flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; margin-left: 6px; }
 .seg button { height: 34px; padding: 0 12px; border: 0; background: transparent; color: var(--fraco); font-size: 13px; cursor: pointer; }
 .seg button.ativo { background: var(--cartao-2); color: var(--texto); font-weight: 600; }
+.seg.eco button { padding: 0 9px; }
 
 /* marcas de estado (ponto pequeno, texto na cor normal) */
 .st { display: inline-block; width: 8px; height: 8px; flex: none; }

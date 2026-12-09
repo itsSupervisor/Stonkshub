@@ -280,6 +280,17 @@ $('btn-skins').addEventListener('click', () => window.launcher.skins.abrir());
 $('btn-ajustes').addEventListener('click', () => window.launcher.ajustes.abrir());
 window.launcher.aoAtividade(() => atualizar());
 
+// Modo do jogo em todas as contas: Normal, Economia ou Ultra Economia (os interruptores do próprio jogo).
+const botoesEco = document.querySelectorAll('[data-eco]');
+const marcarEco = (m) => { for (const b of botoesEco) b.classList.toggle('ativo', b.dataset.eco === (m || 'normal')); };
+window.launcher.ajustes.ler().then((r) => marcarEco(r.ajustes.modoJogo)).catch(() => {});
+for (const b of botoesEco) {
+  b.addEventListener('click', () => {
+    marcarEco(b.dataset.eco);
+    window.launcher.ajustes.salvar({ modoJogo: b.dataset.eco }).then((r) => marcarEco(r.ajustes.modoJogo)).catch(() => {});
+  });
+}
+
 // Versão nova baixada: aparece o botão Atualizar. Só instala com o clique (o launcher pergunta antes).
 function mostrarAtualizacao(e) {
   const b = $('btn-atualizar');

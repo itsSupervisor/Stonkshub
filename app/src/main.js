@@ -445,6 +445,7 @@ async function executarAcao(id, nome) {
 function criarConta(def) {
   const c = new Conta(def, config.jogos.find((j) => j.id === def.jogo), config, pastaDados(), avisar);
   c.perfil = def.perfil;
+  c.definirModoJogo(ajustes && ajustes.modoJogo);
   return c;
 }
 
@@ -883,8 +884,15 @@ function registrarIpcAjustes() {
   tratar('ajustes:abrir', () => abrirJanelaAjustes());
   tratar('ajustes:ler', () => ler());
   tratar('ajustes:salvar', (_e, novos) => {
+    const modoAntes = ajustes.modoJogo;
     ajustes = salvarAjustes(pastaDados(), { ...ajustes, ...(novos && typeof novos === 'object' ? novos : {}) });
     aplicarAjustes();
+    if (ajustes.modoJogo && ajustes.modoJogo !== modoAntes) {
+      for (const c of contas) {
+        c.definirModoJogo(ajustes && ajustes.modoJogo);
+        c.trocarModoJogoAgora().catch(() => {});
+      }
+    }
     return ler();
   });
 }

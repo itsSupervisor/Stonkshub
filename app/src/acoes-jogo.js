@@ -405,3 +405,39 @@ export function lerTorre() {
 }
 
 export const scriptLerTorre = () => `(${lerTorre.toString()})()`;
+
+// ---------- Modo do jogo (Normal, Economia, Ultra Economia) ----------
+// Lido do cliente do jogo em 12/2026: #btn-config → #cfg-aba-desempenho → interruptores #cfg-economia e #cfg-ultra (classe
+// "on" quando ligados). O jogo guarda a escolha no localStorage (cfg-economia / cfg-ultra = '1').
+export async function modoDoJogo(alvo) {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ler = () => ({ economia: localStorage.getItem('cfg-economia') === '1', ultra: localStorage.getItem('cfg-ultra') === '1' });
+  const quer = { economia: alvo === 'economia', ultra: alvo === 'ultra' };
+  const igual = (m) => m.ultra === quer.ultra && (quer.ultra || m.economia === quer.economia);
+  const antes = ler();
+  if (igual(antes)) return { ok: true, mudou: false, modo: alvo };
+  const cfg = document.getElementById('btn-config');
+  if (!cfg) return { ok: false, motivo: 'não achei o botão de Configurações do jogo' };
+  cfg.click();
+  await espera(900);
+  const aba = document.getElementById('cfg-aba-desempenho');
+  if (!aba) return { ok: false, motivo: 'não achei a aba Desempenho' };
+  aba.click();
+  await espera(600);
+  const bt = { economia: document.getElementById('cfg-economia'), ultra: document.getElementById('cfg-ultra') };
+  if (!bt.economia || !bt.ultra) return { ok: false, motivo: 'não achei os interruptores de economia' };
+  const ligado = (b) => b.classList.contains('on');
+  // Primeiro desliga o que sobra, depois liga o que falta.
+  for (const k of ['ultra', 'economia']) if (ligado(bt[k]) && !quer[k]) { bt[k].click(); await espera(700); }
+  for (const k of ['economia', 'ultra']) if (!ligado(bt[k]) && quer[k]) { bt[k].click(); await espera(700); }
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await espera(500);
+  const depois = ler();
+  return igual(depois) ? { ok: true, mudou: true, modo: alvo } : { ok: false, motivo: 'o jogo não aceitou a troca', antes, depois };
+}
+
+export const MODOS_JOGO = ['normal', 'economia', 'ultra'];
+export function scriptModoDoJogo(alvo) {
+  if (!MODOS_JOGO.includes(alvo)) throw new Error('modo do jogo inválido');
+  return `(${modoDoJogo.toString()})(${JSON.stringify(alvo)})`;
+}
