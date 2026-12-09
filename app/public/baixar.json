@@ -1,17 +1,17 @@
 {
   "windows": {
-    "url": "https://github.com/itsSupervisor/Stonkshub/releases/download/v0.1.0/StonksHUB-Setup-0.1.0.exe",
-    "versao": "0.1.0",
-    "arquivo": "StonksHUB-Setup-0.1.0.exe"
+    "url": "https://github.com/itsSupervisor/Stonkshub/releases/download/v0.1.1/StonksHUB-Setup-0.1.1.exe",
+    "versao": "0.1.1",
+    "arquivo": "StonksHUB-Setup-0.1.1.exe"
   },
   "mac": {
     "url": "https://github.com/itsSupervisor/Stonkshub/releases/download/v0.1.0/StonksHUB-0.1.0-mac-arm64.dmg",
     "versao": "0.1.0",
-    "arquivo": "StonksHUB-0.1.0-mac-arm64.dmg"
+    "arquivo": "StonksHUB-0.1.1-mac-arm64.dmg"
   },
   "linux": {
-    "url": "https://github.com/itsSupervisor/Stonkshub/releases/download/v0.1.0/StonksHUB-0.1.0-linux-x86_64.AppImage",
-    "versao": "0.1.0",
-    "arquivo": "StonksHUB-0.1.0-linux-x86_64.AppImage"
+    "url": "https://github.com/itsSupervisor/Stonkshub/releases/download/v0.1.1/StonksHUB-0.1.1-linux-x86_64.AppImage",
+    "versao": "0.1.1",
+    "arquivo": "StonksHUB-0.1.1-linux-x86_64.AppImage"
   }
 }
