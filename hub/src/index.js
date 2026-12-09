@@ -62,8 +62,12 @@ async function consumir(env, chave, max, janelaMs) {
 }
 const recuperacaoHash = (env, codigo) => hmac(segredo(env), 'rec:' + codigo);
 
+// Segredo colado pelo PowerShell pode vir com BOM (U+FEFF) ou espaço/quebra de linha: o Resend recusa a chave.
+const limparSegredo = (s) => String(s || '').replace(/^﻿/, '').trim();
+
 async function enviarEmail(env, para, codigo) {
-  if (!env.RESEND_KEY) {
+  const chave = limparSegredo(env.RESEND_KEY);
+  if (!chave) {
     if (env.DEV === '1') {
       console.log(`[dev] código de ${para}: ${codigo}`);
       return;
@@ -72,7 +76,7 @@ async function enviarEmail(env, para, codigo) {
   }
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_KEY}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: env.EMAIL_DE || 'StonksHUB <login@stonkshub.com.br>',
       to: [para],

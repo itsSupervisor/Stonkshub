@@ -409,13 +409,12 @@
       }
       passoQr(r, bv);
     }); } } }, [
-      topoBV('Bem-vindo ao StonksHUB', 'Crie a sua conta ou entre com o seu e-mail. Sem senha: mandamos um código de 6 números. Com ela, você acompanha e controla tudo pelo celular.'),
+      topoBV('Bem-vindo ao StonksHUB', 'Entre com o seu e-mail para usar o launcher (se for a primeira vez, a conta é criada na hora). Sem senha: mandamos um código de 6 números. Com ela, você acompanha e controla tudo pelo celular.'),
       campo('E-mail', email),
       parteCodigo,
       parteFator,
       erro,
       ok,
-      el('button', { type: 'button', class: 'lnk-simples', textContent: 'Entrar depois', on: { click: () => passoJogo(bv) } }),
       el('p', { class: 'miudo', textContent: 'O hub só repassa dados cifrados entre este PC e os seus aparelhos: ninguém, nem o StonksHUB, consegue ler.' }),
     ]);
     abrir(form, { larga: true, fixa: true });

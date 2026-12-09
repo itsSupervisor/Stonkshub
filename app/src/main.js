@@ -531,12 +531,15 @@ function jogoEscolhido(dados) {
   return { base: config, jogo };
 }
 
-// Primeira abertura (ou a primeira desta versão): entrar no StonksHUB e escolher o jogo. Quem já tem o PC vinculado
-// e contas de verdade não vê nada.
+const pcVinculado = () => (hub ? !!hub.dados : fs.existsSync(path.join(pastaDados(), 'hub.json')));
+
+// Primeira abertura (ou a primeira desta versão): entrar no StonksHUB e escolher o jogo. Entrar com o e-mail é
+// obrigatório: sem o PC vinculado a uma conta, as boas-vindas voltam (e as contas não abrem). Quem já tem o PC
+// vinculado e contas de verdade não vê nada.
 function precisaBoasVindas() {
+  if (!pcVinculado()) return true;
   if (ui.boasVindas) return false;
-  const vinculado = hub ? !!hub.dados : fs.existsSync(path.join(pastaDados(), 'hub.json'));
-  if (vinculado && contas.length > 0 && !exemploIntocado(config)) {
+  if (contas.length > 0 && !exemploIntocado(config)) {
     ui.boasVindas = true;
     salvarUi();
     return false;
@@ -555,6 +558,7 @@ function estadoBoasVindas() {
 }
 
 function concluirBoasVindas() {
+  if (!pcVinculado()) throw new Error('Entre com o seu e-mail para usar o StonksHUB.');
   ui.boasVindas = true;
   salvarUi();
   if (!abrindoContas) abrindoContas = abrirContas().catch((e) => log.escrever('ERRO', `abrir as contas: ${e.message}`));
@@ -644,6 +648,7 @@ function registrarIpcPerfis() {
     return estadoHub();
   });
   tratar('boasvindas:jogo', async (_e, dados) => {
+    if (!pcVinculado()) throw new Error('Entre com o seu e-mail para usar o StonksHUB.');
     const d = dados && typeof dados === 'object' ? dados : {};
     const { base, jogo } = jogoEscolhido(d);
     gravarConfig(primeiroPerfil(base, { jogo, perfilNome: d.perfilNome, contaNome: d.contaNome }));
