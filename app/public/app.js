@@ -3,7 +3,9 @@
   const el = (id) => document.getElementById(id);
   const temSW = 'serviceWorker' in navigator;
   const temPush = temSW && 'PushManager' in window && 'Notification' in window;
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  // iPadOS se apresenta como Mac: o toque denuncia.
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const celular = ios || /android|mobile/i.test(navigator.userAgent);
   const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let registro = null;
 
@@ -76,24 +78,64 @@
       (aparelhos != null ? ` Aparelhos que recebem: ${aparelhos}.` : '');
   }
 
+  // Inscreve este aparelho no PC (as notificações saem do próprio PC, direto para o serviço de push do celular).
+  // Se o PC trocou de chave (reinstalou), a inscrição antiga não serve mais: refaz com a chave nova.
+  async function inscrever() {
+    const { chave } = await chamar('/api/push/chave');
+    if (!chave) throw new Error('o launcher deste PC ainda não preparou as notificações');
+    const r = registro || (await navigator.serviceWorker.getRegistration());
+    if (!r) throw new Error('o app não terminou de instalar neste navegador (service worker)');
+    let sub = await r.pushManager.getSubscription();
+    const atual = sub && sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    const nova = chaveParaBytes(chave);
+    if (sub && atual && (atual.length !== nova.length || atual.some((b, i) => b !== nova[i]))) {
+      await sub.unsubscribe().catch(() => {});
+      sub = null;
+    }
+    if (!sub) sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: nova });
+    await chamar('/api/push/inscrever', { inscricao: sub.toJSON() });
+  }
+
+  async function ligarPush() {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return estadoPush('Permissão negada.');
+    await inscrever();
+    await estadoPush('Pronto. A partir de agora os avisos chegam aqui, mesmo com o app fechado.');
+  }
+
   el('push-ligar')?.addEventListener('click', async (ev) => {
     const b = ev.currentTarget;
     b.disabled = true;
     try {
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') return estadoPush('Permissão negada.');
-      const { chave } = await chamar('/api/push/chave');
-      const r = registro || (await navigator.serviceWorker.getRegistration());
-      if (!r) throw new Error('o app não terminou de instalar neste navegador (service worker)');
-      const sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(chave) });
-      await chamar('/api/push/inscrever', { inscricao: sub.toJSON() });
-      await estadoPush('Pronto.');
+      await ligarPush();
     } catch (e) {
       await estadoPush('Não foi possível: ' + e.message + '.');
     } finally {
       b.disabled = false;
+      conferirFaixa();
     }
   });
+
+  // Ao abrir o painel com as notificações já ativas: confirma a inscrição no PC (ele pode ter sido reinstalado).
+  let conferida = false;
+  async function conferirInscricao() {
+    if (conferida || !temPush || Notification.permission !== 'granted') return;
+    conferida = true;
+    try {
+      if (await inscricaoAtual()) await inscrever();
+    } catch {}
+  }
+
+  // "Sair deste aparelho": o celular deixa de receber os avisos (tira a inscrição do PC e do navegador).
+  async function sairDasNotificacoes() {
+    try {
+      const sub = await inscricaoAtual();
+      if (!sub) return;
+      await chamar('/api/push/sair', { endpoint: sub.endpoint }).catch(() => {});
+      await sub.unsubscribe().catch(() => {});
+    } catch {}
+  }
+  window.StonksPush = { sair: sairDasNotificacoes };
 
   el('push-testar')?.addEventListener('click', async (ev) => {
     const b = ev.currentTarget;
@@ -110,11 +152,7 @@
 
   el('push-desligar')?.addEventListener('click', async () => {
     try {
-      const sub = await inscricaoAtual();
-      if (sub) {
-        await chamar('/api/push/sair', { endpoint: sub.endpoint }).catch(() => {});
-        await sub.unsubscribe();
-      }
+      await sairDasNotificacoes();
     } finally {
       estadoPush();
     }
@@ -144,15 +182,114 @@
   window.addEventListener('beforeinstallprompt', (ev) => {
     ev.preventDefault();
     pedido = ev;
-    el('instalar').hidden = false;
+    if (el('instalar')) el('instalar').hidden = false;
+    conferirFaixa();
   });
-  el('instalar')?.addEventListener('click', async () => {
+  async function instalarAgora() {
     if (!pedido) return;
     pedido.prompt();
     await pedido.userChoice.catch(() => {});
     pedido = null;
-    el('instalar').hidden = true;
+    if (el('instalar')) el('instalar').hidden = true;
+    conferirFaixa();
+  }
+  el('instalar')?.addEventListener('click', instalarAgora);
+  window.addEventListener('appinstalled', () => {
+    pedido = null;
+    faixa.hidden = true;
   });
+
+  // ---------- faixa: instalar na tela inicial e ativar as notificações ----------
+  // Aparece sozinha em quem abre o painel pelo navegador; "Agora não" esconde por 7 dias (só neste aparelho).
+  const DIA = 86_400_000;
+  const pausado = (k) => {
+    try {
+      return Date.now() < Number(localStorage.getItem(k) || 0);
+    } catch {
+      return false;
+    }
+  };
+  const pausar = (k, dias) => {
+    try {
+      localStorage.setItem(k, String(Date.now() + dias * DIA));
+    } catch {}
+  };
+  const faixa = document.createElement('div');
+  faixa.className = 'faixa-app';
+  faixa.hidden = true;
+  faixa.setAttribute('role', 'region');
+  faixa.setAttribute('aria-live', 'polite');
+  document.body.append(faixa);
+
+  function mostrarFaixa({ titulo, texto, botao, acao, chave }) {
+    const h = document.createElement('b');
+    h.textContent = titulo;
+    const p = document.createElement('p');
+    p.textContent = texto;
+    const botoes = document.createElement('div');
+    botoes.className = 'faixa-botoes';
+    if (botao) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn pri';
+      b.textContent = botao;
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          await acao();
+        } catch (e) {
+          p.textContent = 'Não foi possível: ' + e.message + '.';
+          return;
+        } finally {
+          b.disabled = false;
+        }
+        conferirFaixa();
+      });
+      botoes.append(b);
+    }
+    const nao = document.createElement('button');
+    nao.type = 'button';
+    nao.className = 'btn';
+    nao.textContent = botao ? 'Agora não' : 'Entendi';
+    nao.addEventListener('click', () => {
+      pausar(chave, 7);
+      conferirFaixa();
+    });
+    botoes.append(nao);
+    const icone = document.createElement('img');
+    icone.src = '/icones/icone-192.png';
+    icone.alt = '';
+    const corpo = document.createElement('div');
+    corpo.append(h, p, botoes);
+    faixa.replaceChildren(icone, corpo);
+    faixa.hidden = false;
+  }
+
+  let noPainel = false;
+  async function conferirFaixa() {
+    if (!instalado && !pausado('faixa-instalar')) {
+      if (pedido)
+        return mostrarFaixa({ titulo: 'Instale o StonksHUB', texto: 'Ele fica na tela inicial como um app, abre em tela cheia e recebe as notificações.', botao: 'Instalar', acao: instalarAgora, chave: 'faixa-instalar' });
+      if (ios)
+        return mostrarFaixa({ titulo: 'Adicione à Tela de Início', texto: 'No Safari, toque em Compartilhar (o quadrado com a seta para cima) e depois em "Adicionar à Tela de Início". No iPhone, as notificações só chegam assim.', chave: 'faixa-instalar' });
+      if (celular)
+        return mostrarFaixa({ titulo: 'Coloque na tela inicial', texto: 'Abra o menu do navegador (⋮) e toque em "Instalar app" ou "Adicionar à tela inicial". Ele abre como um app.', chave: 'faixa-instalar' });
+    }
+    // Notificações: só com o painel aberto (precisa do PC) e onde o aparelho consegue receber.
+    if (noPainel && temPush && window.isSecureContext && Notification.permission === 'default' && !pausado('faixa-push') && !(await inscricaoAtual().catch(() => null)))
+      return mostrarFaixa({ titulo: 'Ative as notificações', texto: 'Shiny novo, conta caída, torre e sniper chegam neste celular, mesmo com o app fechado. É só uma vez neste aparelho.', botao: 'Ativar', acao: ligarPush, chave: 'faixa-push' });
+    faixa.hidden = true;
+  }
+  document.addEventListener('stonks:tela', (ev) => {
+    noPainel = ev.detail === 'painel';
+    if (noPainel) conferirInscricao();
+    conferirFaixa();
+  });
+  // O Chrome avisa que dá para instalar (beforeinstallprompt) um pouco depois de carregar.
+  setTimeout(() => {
+    if (!document.getElementById('tela-painel')?.hidden) noPainel = true;
+    conferirFaixa();
+  }, 1500);
 
   // Ao entrar em "Mais", atualiza o estado das notificações.
   window.addEventListener('hashchange', () => {

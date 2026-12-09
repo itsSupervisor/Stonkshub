@@ -449,6 +449,8 @@ $('form-login').addEventListener('submit', async (ev) => {
 });
 
 $('sair').addEventListener('click', async () => {
+  // Primeiro as notificações (precisa da sessão para falar com o PC), depois a sessão.
+  if (window.StonksPush) await window.StonksPush.sair();
   if (Stonks.modo() === 'hub') await Stonks.hub('/h/auth/sair', {}).catch(() => {});
   else await api('/api/logout', { method: 'POST' }).catch(() => {});
   pararAtualizacao();
