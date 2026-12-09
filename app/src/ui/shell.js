@@ -254,6 +254,22 @@ $('btn-celular').addEventListener('click', () => window.launcher.abrirCelular())
 $('btn-skins').addEventListener('click', () => window.launcher.skins.abrir());
 $('btn-ajustes').addEventListener('click', () => window.launcher.ajustes.abrir());
 window.launcher.aoAtividade(() => atualizar());
+
+// Versão nova baixada: aparece o botão Atualizar. Só instala com o clique (o launcher pergunta antes).
+function mostrarAtualizacao(e) {
+  const b = $('btn-atualizar');
+  if (!e || e.fase === 'nada') { b.hidden = true; return; }
+  b.hidden = false;
+  b.disabled = e.fase !== 'pronta';
+  b.textContent = e.fase === 'pronta' ? 'Atualizar para ' + e.versao : 'Baixando ' + e.versao + '… ' + (e.porcento || 0) + '%';
+  b.title = e.fase === 'pronta' ? 'Instalar a versão nova: o launcher fecha, instala e abre de novo' : 'Baixando a versão nova em segundo plano';
+}
+window.launcher.aoAtualizacao(mostrarAtualizacao);
+window.launcher.atualizacao().then(mostrarAtualizacao).catch(() => {});
+$('btn-atualizar').addEventListener('click', async () => {
+  const r = await window.launcher.atualizar().catch((e) => ({ ok: false, motivo: e.message }));
+  if (!r.ok && r.motivo && r.motivo !== 'cancelado') $('atividade').textContent = r.motivo;
+});
 window.launcher.aoLayout((l) => {
   if (l && Array.isArray(l.telas)) telas = l.telas;
   if (l && l.cantos != null) cantos = l.cantos;

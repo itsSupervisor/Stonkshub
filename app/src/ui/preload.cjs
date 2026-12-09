@@ -15,6 +15,10 @@ contextBridge.exposeInMainWorld('launcher', {
   hubVincular: (codigo) => ipcRenderer.invoke('hub:vincular', codigo),
   hubDesvincular: () => ipcRenderer.invoke('hub:desvincular'),
   aoAtividade: (fn) => ipcRenderer.on('atividade', (_e, item) => fn(item)),
+  // Atualização do launcher: estado (nada | baixando | pronta) e o clique em Atualizar.
+  atualizacao: () => ipcRenderer.invoke('app:atualizacao'),
+  atualizar: () => ipcRenderer.invoke('app:atualizar'),
+  aoAtualizacao: (fn) => ipcRenderer.on('atualizacao', (_e, estado) => fn(estado)),
   // Onde ficam os cartões das contas (o processo principal calcula; a barra desenha cabeçalho e leituras).
   aoLayout: (fn) => ipcRenderer.on('layout', (_e, l) => fn(l)),
   // Skins (só dados: cores, números e uma imagem conferida no processo principal).

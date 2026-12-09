@@ -13,8 +13,9 @@ Os instaladores ficam em [Releases](https://github.com/itsSupervisor/Stonkshub/r
 | macOS 12+ (beta) | `StonksHUB-X.Y.Z-mac-arm64.dmg` (Apple Silicon) ou `-mac-x64.dmg` (Intel) | **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**. |
 | Linux 64 bits (beta) | `StonksHUB-X.Y.Z-linux-x86_64.AppImage` | `chmod +x StonksHUB-*.AppImage` e abra. |
 
-Depois de instalado, no Windows e no Linux o launcher **se atualiza sozinho**: baixa a versão nova da Release em segundo
-plano e reinicia às 5h para instalar (ou instala quando você fecha). No Mac ele só avisa que saiu versão nova.
+Depois de instalado, no Windows e no Linux o launcher **avisa quando sai versão nova**: ele baixa em segundo plano e
+aparece o botão **Atualizar** na barra. Só instala quando você clica (fecha, instala e abre de novo, com as contas e os
+ajustes). No Mac ele avisa e você baixa a versão nova no site.
 
 Confira o arquivo baixado com o `SHA256SUMS.txt` da mesma Release. Os instaladores são gerados pelo GitHub Actions
 ([.github/workflows/instaladores.yml](.github/workflows/instaladores.yml)), cada um no seu sistema, a partir deste código.

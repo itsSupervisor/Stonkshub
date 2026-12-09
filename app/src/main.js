@@ -382,6 +382,15 @@ async function executarAcao(id, nome) {
 
 function registrarIpc() {
   tratar('estado', () => estadoGeral());
+  tratar('app:atualizacao', () => (atualizador ? atualizador.estado() : { fase: 'nada' }));
+  tratar('app:atualizar', async () => {
+    if (!atualizador || atualizador.estado().fase !== 'pronta') return { ok: false, motivo: 'Nenhuma atualização baixada.' };
+    if (contas.some((c) => c.naTorre)) return { ok: false, motivo: 'Uma conta está subindo a torre. Atualize quando ela terminar.' };
+    const { response } = await dialog.showMessageBox(janela, { type: 'question', buttons: ['Atualizar agora', 'Depois'], defaultId: 0, cancelId: 1, title: 'Atualizar o StonksHUB', message: `Instalar a versão ${atualizador.estado().versao}?`, detail: 'O launcher fecha, instala e abre de novo sozinho. As contas e os ajustes continuam.' });
+    if (response !== 0) return { ok: false, motivo: 'cancelado' };
+    saindo = true;
+    return { ok: atualizador.instalar() };
+  });
   tratar('hub:abrir', () => abrirJanelaCelular());
   tratar('hub:estado', () => estadoHub());
   tratar('hub:vincular', async (_e, codigo) => {
@@ -459,6 +468,7 @@ async function estadoHub() {
 
 // ---------- Ajustes: rodar no fundo, não dormir, início com o sistema, FPS, economia e recarga ----------
 let ajustes = validarAjustes({});
+let atualizador = null; // Windows/Linux instalado: baixa a versão nova e instala com o clique em Atualizar
 let saindo = false; // "Sair" de verdade (menu do ícone ou fim do Windows), não só esconder
 let tray = null;
 let bloqueioSono = null;
@@ -741,15 +751,13 @@ async function principal() {
   }
   iniciarMonitor(monitor, { contasJogando: () => contas.filter((c) => c.estado() === 'jogando').length, registrar: (m) => log.escrever('AVISO', m) });
   avisar(null, 'Launcher iniciado', contas.length === 1 ? '1 conta aberta.' : `${contas.length} contas abertas.`);
-  // Windows e Linux (AppImage): atualiza sozinho pela Release do GitHub e instala às 5h (ou ao fechar).
+  // Windows e Linux (AppImage): baixa a versão nova da Release do GitHub e mostra o botão Atualizar.
   if (podeAtualizarSozinho({ empacotado: app.isPackaged, plataforma: process.platform, appImage: process.env.APPIMAGE })) {
-    iniciarAtualizador({
+    atualizador = iniciarAtualizador({
       autoUpdater,
       registrar: (m) => log.escrever('AVISO', m),
-      // Não reinicia no meio de uma subida de torre: espera e tenta de novo.
-      podeReiniciar: () => !contas.some((c) => c.naTorre),
-      antesDeReiniciar: () => { saindo = true; },
-      avisar: (v) => avisar(null, 'Atualização baixada', `A versão ${v} já está no PC. O launcher reinicia sozinho às 5h para instalar (ou instala quando você fechar). As contas voltam sozinhas.`, { notificar: true }),
+      aoMudar: (e) => { if (janela && !janela.isDestroyed()) janela.webContents.send('atualizacao', e); },
+      avisar: (v) => avisar(null, 'Atualização disponível', `A versão ${v} está pronta. Clique em "Atualizar" na barra do launcher quando quiser instalar.`, { notificar: true }),
     });
     return;
   }
