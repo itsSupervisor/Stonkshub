@@ -63,7 +63,8 @@
     } catch {}
     let aparelhos = null;
     try {
-      aparelhos = (await chamar('/api/push/chave')).aparelhos;
+      const k = await chavePush();
+      aparelhos = Array.isArray(k.aparelhos) ? k.aparelhos.length : k.aparelhos;
     } catch {}
     const negado = Notification.permission === 'denied';
     ligar.hidden = !!sub || negado;
@@ -78,10 +79,19 @@
       (aparelhos != null ? ` Aparelhos que recebem: ${aparelhos}.` : '');
   }
 
-  // Inscreve este aparelho no PC (as notificações saem do próprio PC, direto para o serviço de push do celular).
-  // Se o PC trocou de chave (reinstalou), a inscrição antiga não serve mais: refaz com a chave nova.
+  // Pelo hub, o aparelho se inscreve uma vez na conta e recebe os avisos de todos os PCs (cada PC cifra o aviso
+  // para este aparelho; o hub só repassa). No painel local, a inscrição fica no próprio PC.
+  async function chavePush() {
+    if ((await Stonks.detectar()) === 'hub') {
+      const k = await Stonks.hub('/h/push/chave');
+      if (k.chave) return { ...k, hub: true };
+    }
+    return { ...(await chamar('/api/push/chave')), hub: false };
+  }
+
+  // Se a chave mudou (PC reinstalado, ou a troca do PC para o hub), a inscrição antiga não serve mais: refaz.
   async function inscrever() {
-    const { chave } = await chamar('/api/push/chave');
+    const { chave, hub } = await chavePush();
     if (!chave) throw new Error('o launcher deste PC ainda não preparou as notificações');
     const r = registro || (await navigator.serviceWorker.getRegistration());
     if (!r) throw new Error('o app não terminou de instalar neste navegador (service worker)');
@@ -93,7 +103,8 @@
       sub = null;
     }
     if (!sub) sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: nova });
-    await chamar('/api/push/inscrever', { inscricao: sub.toJSON() });
+    if (hub) await Stonks.hub('/h/push/inscrever', { inscricao: sub.toJSON() });
+    else await chamar('/api/push/inscrever', { inscricao: sub.toJSON() });
   }
 
   async function ligarPush() {
@@ -131,6 +142,7 @@
     try {
       const sub = await inscricaoAtual();
       if (!sub) return;
+      if ((await Stonks.detectar()) === 'hub') await Stonks.hub('/h/push/sair', { endpoint: sub.endpoint }).catch(() => {});
       await chamar('/api/push/sair', { endpoint: sub.endpoint }).catch(() => {});
       await sub.unsubscribe().catch(() => {});
     } catch {}

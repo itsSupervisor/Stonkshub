@@ -1022,6 +1022,7 @@ async function principal() {
     });
     await hub.iniciar();
     push.origem = () => (hub && hub.dados ? hub.dados.launcherId : null);
+    push.hub = () => hub;
   } catch (erro) {
     log.escrever('ERRO', `StonksHUB: ${erro.message}`);
   }

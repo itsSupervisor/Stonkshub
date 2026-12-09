@@ -8,6 +8,7 @@ import {
   codigoNumerico, codigoVinculo, codigosRecuperacao, hmac, idValido, limparCodigoVinculo, nomeAparelho,
   normalizarEmail, sha256, tokenAleatorio,
 } from './regras.js';
+import { MAX_CORPO, MAX_INSCRICOES, MAX_ITENS, cabecalhoVapid, deB64u, inscricaoValida, opcoesEnvio } from './push.js';
 export { Sala } from './sala.js';
 
 const json = (dados, status = 200, extra = {}) =>
@@ -63,7 +64,7 @@ async function consumir(env, chave, max, janelaMs) {
 const recuperacaoHash = (env, codigo) => hmac(segredo(env), 'rec:' + codigo);
 
 // Segredo colado pelo PowerShell pode vir com BOM (U+FEFF) ou espaço/quebra de linha: o Resend recusa a chave.
-const limparSegredo = (s) => String(s || '').replace(/^﻿/, '').trim();
+const limparSegredo = (s) => String(s || '').replace(/^\uFEFF/, '').trim();
 
 async function enviarEmail(env, para, codigo) {
   const chave = limparSegredo(env.RESEND_KEY);
@@ -248,6 +249,61 @@ async function rotas(req, env, url) {
     return sala(env, pc.usuario).fetch(new Request(`https://sala/ws?l=${pc.id}`, req));
   }
 
+  // O PC manda os avisos do celular por aqui (token do PC no Authorization). Ele cifra cada aviso para o aparelho;
+  // o hub só confere que a inscrição é da mesma conta, assina (VAPID) e entrega ao serviço de push.
+  if (p === '/h/push/destinos' || p === '/h/push/enviar') {
+    const tok = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('Authorization') || '');
+    if (!tok) return erro('token ausente', 401);
+    const pc = await env.DB.prepare('SELECT id, usuario FROM pcs WHERE token_hash = ?').bind(await sha256(tok[1])).first();
+    if (!pc) return json({ erro: 'PC removido da conta', pcRemovido: true }, 401);
+    if (p === '/h/push/destinos' && m === 'GET') {
+      if (!(await consumir(env, `pd:${pc.id}`, 240, 60 * MIN))) return erro('Muitos pedidos. Espere um pouco.', 429);
+      const r = (await env.DB.prepare('SELECT endpoint, p256dh, auth FROM push WHERE usuario = ?').bind(pc.usuario).all()).results;
+      return json({ destinos: r });
+    }
+    if (p === '/h/push/enviar' && m === 'POST') {
+      const publica = limparSegredo(env.VAPID_PUBLICA), privada = limparSegredo(env.VAPID_PRIVADA);
+      if (!publica || !privada) return erro('Notificações do hub não configuradas.', 503);
+      if (!(await consumir(env, `pe:${pc.id}`, 300, 60 * MIN))) return erro('Muitos avisos nesta hora.', 429);
+      const b = await corpo(req, 160_000);
+      const itens = Array.isArray(b.itens) ? b.itens.slice(0, MAX_ITENS) : [];
+      const { ttl, urgencia, topico } = opcoesEnvio(b);
+      let enviados = 0;
+      const mortos = [];
+      for (const it of itens) {
+        if (!it || typeof it.endpoint !== 'string' || typeof it.corpo !== 'string' || it.corpo.length > 6000) continue;
+        const dono = await env.DB.prepare('SELECT 1 AS ok FROM push WHERE endpoint = ? AND usuario = ?').bind(it.endpoint, pc.usuario).first();
+        if (!dono) continue;
+        let bytes;
+        try {
+          bytes = deB64u(it.corpo);
+        } catch {
+          continue;
+        }
+        if (!bytes.length || bytes.length > MAX_CORPO) continue;
+        const destino = new URL(it.endpoint);
+        const r = await fetch(it.endpoint, {
+          method: 'POST',
+          headers: {
+            TTL: String(ttl),
+            Urgency: urgencia,
+            ...(topico ? { Topic: topico } : {}),
+            'Content-Encoding': 'aes128gcm',
+            'Content-Type': 'application/octet-stream',
+            Authorization: await cabecalhoVapid(publica, privada, destino.origin),
+          },
+          body: bytes,
+        }).catch(() => null);
+        if (r && (r.status === 404 || r.status === 410)) mortos.push(it.endpoint);
+        else if (r && r.ok) enviados++;
+        else console.log('push', destino.hostname, r ? r.status : 'sem resposta');
+      }
+      if (mortos.length) await env.DB.batch(mortos.map((e) => env.DB.prepare('DELETE FROM push WHERE endpoint = ? AND usuario = ?').bind(e, pc.usuario)));
+      return json({ enviados, mortos: mortos.length });
+    }
+    return erro('não encontrado', 404);
+  }
+
   // ---- daqui para baixo, só com sessão ----
   const s = await sessaoDe(env, req);
   if (!s) return erro('não autenticado', 401);
@@ -262,7 +318,8 @@ async function comSessao(req, env, url, s) {
   const m = req.method;
 
   if (p === '/h/auth/sair' && m === 'POST') {
-    await env.DB.prepare('DELETE FROM sessoes WHERE hash = ?').bind(s.hash).run();
+    // Saiu deste aparelho: ele também para de receber os avisos.
+    await env.DB.batch([env.DB.prepare('DELETE FROM sessoes WHERE hash = ?').bind(s.hash), env.DB.prepare('DELETE FROM push WHERE sessao = ?').bind(s.hash)]);
     return json({ ok: true }, 200, { 'Set-Cookie': cookieSessao('', 0) });
   }
 
@@ -285,7 +342,10 @@ async function comSessao(req, env, url, s) {
 
   const mAparelho = /^\/h\/aparelhos\/([a-f0-9]{16})\/sair$/.exec(p);
   if (mAparelho && m === 'POST') {
-    await env.DB.prepare("DELETE FROM sessoes WHERE usuario = ? AND substr(hash, 1, 16) = ?").bind(s.usuario, mAparelho[1]).run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessoes WHERE usuario = ? AND substr(hash, 1, 16) = ?").bind(s.usuario, mAparelho[1]),
+      env.DB.prepare("DELETE FROM push WHERE usuario = ? AND substr(sessao, 1, 16) = ?").bind(s.usuario, mAparelho[1]),
+    ]);
     return json({ ok: true });
   }
 
@@ -347,6 +407,7 @@ async function comSessao(req, env, url, s) {
     const pcs = (await env.DB.prepare('SELECT id FROM pcs WHERE usuario = ?').bind(s.usuario).all()).results;
     await env.DB.batch([
       env.DB.prepare('DELETE FROM sessoes WHERE usuario = ?').bind(s.usuario),
+      env.DB.prepare('DELETE FROM push WHERE usuario = ?').bind(s.usuario),
       env.DB.prepare('DELETE FROM pcs WHERE usuario = ?').bind(s.usuario),
       env.DB.prepare('DELETE FROM vinculos WHERE usuario = ?').bind(s.usuario),
       env.DB.prepare('DELETE FROM desafios WHERE usuario = ?').bind(s.usuario),
@@ -355,6 +416,31 @@ async function comSessao(req, env, url, s) {
     ]);
     for (const pc of pcs) await sala(env, s.usuario).fetch('https://sala/expulsar?l=' + pc.id, { method: 'POST' }).catch(() => {});
     return json({ ok: true }, 200, { 'Set-Cookie': cookieSessao('', 0) });
+  }
+
+  // Notificações: o aparelho se inscreve uma vez e recebe os avisos de todos os PCs da conta.
+  if (p === '/h/push/chave' && m === 'GET') {
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM push WHERE usuario = ?').bind(s.usuario).first();
+    return json({ chave: limparSegredo(env.VAPID_PUBLICA) || null, aparelhos: n.n });
+  }
+  if (p === '/h/push/inscrever' && m === 'POST') {
+    if (!(await consumir(env, `pi:${s.usuario}`, 30, 60 * MIN))) return erro('Muitos pedidos. Espere um pouco.', 429);
+    const b = await corpo(req);
+    const i = b.inscricao;
+    // No modo dev (teste de ponta a ponta) aceita também um serviço de push falso em 127.0.0.1.
+    const devLocal = env.DEV === '1' && i && typeof i.endpoint === 'string' && /^http:\/\/127\.0\.0\.1:\d{2,5}\/[\w/-]{1,100}$/.test(i.endpoint);
+    if (!inscricaoValida(i) && !(devLocal && inscricaoValida({ ...i, endpoint: 'https://fcm.googleapis.com/x' }))) return erro('Inscrição de notificação inválida.');
+    await env.DB.prepare(
+      'INSERT INTO push (endpoint, usuario, sessao, p256dh, auth, aparelho, criado) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET usuario = excluded.usuario, sessao = excluded.sessao, p256dh = excluded.p256dh, auth = excluded.auth, aparelho = excluded.aparelho',
+    ).bind(i.endpoint, s.usuario, s.hash, i.keys.p256dh, i.keys.auth, nomeAparelho(req.headers.get('User-Agent') || ''), agora()).run();
+    // No máximo MAX_INSCRICOES por conta: as mais antigas saem.
+    await env.DB.prepare('DELETE FROM push WHERE usuario = ? AND endpoint NOT IN (SELECT endpoint FROM push WHERE usuario = ? ORDER BY criado DESC LIMIT ?)').bind(s.usuario, s.usuario, MAX_INSCRICOES).run();
+    return json({ ok: true });
+  }
+  if (p === '/h/push/sair' && m === 'POST') {
+    const b = await corpo(req);
+    if (typeof b.endpoint === 'string') await env.DB.prepare('DELETE FROM push WHERE endpoint = ? AND usuario = ?').bind(b.endpoint, s.usuario).run();
+    return json({ ok: true });
   }
 
   const mRemover = /^\/h\/pcs\/(pc[a-f0-9]{16})\/remover$/.exec(p);

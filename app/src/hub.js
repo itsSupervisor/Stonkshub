@@ -175,6 +175,37 @@ export class Hub {
   }
 
   // Esquece o vínculo neste PC (no app, o jogador também pode remover o PC da conta).
+  // ---------- notificações do celular pelo hub ----------
+  // O hub guarda as inscrições dos aparelhos da conta; o PC pega a lista, cifra o aviso para cada aparelho e manda.
+  async pedidoPush(caminho, corpo) {
+    if (!this.dados) throw new Error('PC não vinculado');
+    const r = await fetch(`${this.url}${caminho}`, {
+      method: corpo === undefined ? 'GET' : 'POST',
+      headers: { Authorization: `Bearer ${this.dados.token}`, 'X-Painel': '1', 'Content-Type': 'application/json' },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(String(j.erro || `o hub respondeu ${r.status}`).slice(0, 200));
+    return j;
+  }
+
+  // Lista guardada por 1 min (cada aviso não precisa perguntar de novo).
+  async destinosPush() {
+    const agora = Date.now();
+    if (this._destinos && agora - this._destinos.em < 60_000) return this._destinos.lista;
+    const j = await this.pedidoPush('/h/push/destinos');
+    const lista = Array.isArray(j.destinos) ? j.destinos : [];
+    this._destinos = { em: agora, lista };
+    return lista;
+  }
+
+  async enviarPush(dados) {
+    const j = await this.pedidoPush('/h/push/enviar', dados);
+    if (j.mortos) this._destinos = null;
+    return j;
+  }
+
   desvincular() {
     this.desligar();
     this.dados = null;

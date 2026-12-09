@@ -99,18 +99,24 @@ export class Push {
   }
 
   async enviar(n, { urgente = false } = {}) {
-    if (!this.inscricoes.length) return 0;
+    const peloHub = this.hub ? this.hub() : null;
+    if (!this.inscricoes.length && !(peloHub && peloHub.dados)) return 0;
     const agora = Date.now();
     if (!deveEnviar(this.ultimos, n.tag, agora, urgente || n.insistente)) return 0;
     this.ultimos.set(n.tag, agora);
     // pc: de qual PC veio o aviso (no app, o botão da notificação age neste PC e não em outro).
     const corpo = JSON.stringify({ ...n, pc: this.origem ? this.origem() : null });
+    const opcoes = { TTL: 6 * 3600, urgency: n.insistente ? 'high' : 'normal', topic: n.tag.replace(/[^a-z0-9_-]/gi, '').slice(0, 32) };
     let enviados = 0;
     const mortos = [];
+    // Pelo hub: chega em todos os aparelhos da conta (de qualquer PC). Quem também está inscrito direto neste PC
+    // (painel local) não recebe dobrado.
+    const diretos = new Set(this.inscricoes.map((x) => x.endpoint));
+    const viaHub = peloHub && peloHub.dados ? this.enviarPeloHub(peloHub, corpo, opcoes, diretos).catch((e) => (this.registrar(`push pelo hub falhou (${e.message})`), 0)) : Promise.resolve(0);
     await Promise.all(
       this.inscricoes.map(async (s) => {
         try {
-          await webpush.sendNotification(s, corpo, { TTL: 6 * 3600, urgency: n.insistente ? 'high' : 'normal', topic: n.tag.replace(/[^a-z0-9_-]/gi, '').slice(0, 32) });
+          await webpush.sendNotification(s, corpo, opcoes);
           enviados++;
         } catch (erro) {
           if (erro.statusCode === 404 || erro.statusCode === 410) mortos.push(s.endpoint);
@@ -122,6 +128,24 @@ export class Push {
       this.inscricoes = this.inscricoes.filter((x) => !mortos.includes(x.endpoint));
       this.salvar();
     }
-    return enviados;
+    return enviados + (await viaHub);
+  }
+
+  // O aviso vai cifrado para cada aparelho (aes128gcm, com as chaves públicas da inscrição): o hub não lê.
+  async enviarPeloHub(hub, corpo, opcoes, pular = new Set()) {
+    const destinos = (await hub.destinosPush()).filter((d) => d && !pular.has(d.endpoint) && validarInscricao({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }));
+    if (!destinos.length) return 0;
+    const itens = [];
+    for (const d of destinos.slice(0, 20)) {
+      try {
+        const c = webpush.encrypt(d.p256dh, d.auth, corpo, 'aes128gcm');
+        itens.push({ endpoint: d.endpoint, corpo: Buffer.from(c.cipherText).toString('base64url') });
+      } catch (e) {
+        this.registrar(`push: inscrição com chave inválida (${e.message})`);
+      }
+    }
+    if (!itens.length) return 0;
+    const r = await hub.enviarPush({ itens, ttl: opcoes.TTL, urgencia: opcoes.urgency, topico: opcoes.topic || undefined });
+    return Number(r.enviados) || 0;
   }
 }
