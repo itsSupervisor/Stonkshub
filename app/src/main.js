@@ -542,7 +542,10 @@ function jogoEscolhido(dados) {
   return { base: config, jogo };
 }
 
-const pcVinculado = () => (hub ? !!hub.dados : fs.existsSync(path.join(pastaDados(), 'hub.json')));
+// Só para quem roda o launcher direto do código (desenvolvimento): LAUNCHER_SEM_LOGIN=1 deixa abrir as contas sem
+// entrar com o e-mail. O instalado (empacotado) ignora isso: lá entrar com o e-mail é sempre obrigatório.
+const semLoginNoCodigo = () => !app.isPackaged && process.env.LAUNCHER_SEM_LOGIN === '1';
+const pcVinculado = () => semLoginNoCodigo() || (hub ? !!hub.dados : fs.existsSync(path.join(pastaDados(), 'hub.json')));
 
 // Primeira abertura (ou a primeira desta versão): entrar no StonksHUB e escolher o jogo. Entrar com o e-mail é
 // obrigatório: sem o PC vinculado a uma conta, as boas-vindas voltam (e as contas não abrem). Quem já tem o PC
