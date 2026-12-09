@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
-<title>Launcher PokeIdle</title>
+<title>StonksHUB</title>
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="janela.css">
 <link rel="stylesheet" href="estilos.css">
@@ -24,6 +24,7 @@
 <nav class="faixa" aria-label="Contas">
   <button type="button" class="pilula todas" id="todas">Todas</button>
   <div id="contas" class="contas"></div>
+  <button type="button" class="pilula mais-conta" id="mais-conta" title="Adicionar uma conta a este perfil">+ Conta</button>
   <button type="button" class="sino" id="sino" title="Contas que precisam de você"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 20.5h4"/></svg><i id="sino-n" hidden></i></button>
   <div class="direita">
     <button type="button" class="lnk atualizar" id="btn-atualizar" hidden></button>
@@ -38,8 +39,15 @@
     </div>
   </div>
 </nav>
+<aside id="dock" class="dock" data-borda="esquerda" aria-label="Perfis. Arraste para outra borda"></aside>
 <main id="cartoes" class="cartoes"></main>
+<div id="fly" class="fly" hidden></div>
+<div id="avisos" class="avisos" hidden></div>
+<div id="camada" class="camada" hidden></div>
+<div id="alvos-dock" class="alvos-dock" hidden><i data-borda="esquerda"></i><i data-borda="direita"></i><i data-borda="cima"></i><i data-borda="baixo"></i></div>
 <script src="skin-aplicar.js"></script>
 <script src="shell.js"></script>
+<script src="perfis-ui.js"></script>
+<script src="tutorial.js"></script>
 </body>
 </html>

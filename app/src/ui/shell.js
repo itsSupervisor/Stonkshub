@@ -18,6 +18,9 @@ const $ = (id) => document.getElementById(id);
 let ultimo = null;
 let telas = [];
 let cantos = 12;
+let respiro = 6;
+let raio = 8;
+let dock = 'esquerda';
 let arrastando = null;
 
 const fmt = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString('pt-BR'));
@@ -55,6 +58,8 @@ async function acao(id, nome) {
 
 // Estado mostrado para a conta: o do jogo, ou "Estoque baixo" quando joga com poção/revive acabando.
 function estadoDe(c) {
+  // Jogo sem automação (outro jogo de navegador): o launcher só abre a página, não lê a tela.
+  if (c.automacaoJogo === false && ['desconhecido', 'jogando'].includes(c.estado || 'desconhecido') && !c.pausada) return ['ok', 'Aberto', 'aberto'];
   if (c.pausada && c.estado !== 'outra-sessao') return ['off', 'Vigia pausada', 'pausada'];
   const baixo = c.estoque && (c.estoque.pocoesBaixo || c.estoque.revivesBaixo);
   if (c.estado === 'jogando' && baixo) return ['warn', 'Estoque baixo', c.estado];
@@ -127,7 +132,9 @@ function desenharEvento() {
 
 // ---------- faixa das contas ----------
 function desenharFaixa(estado) {
-  const { ui, contas } = estado;
+  const { ui } = estado;
+  const todasAsContas = estado.contas;
+  const contas = todasAsContas.filter((c) => !ui.perfil || c.perfil === ui.perfil);
   for (const b of document.querySelectorAll('[data-modo]')) b.classList.toggle('ativo', b.dataset.modo === ui.modo);
   $('todas').classList.toggle('on', ui.modo !== 'foco');
   $('contas').replaceChildren(
@@ -139,15 +146,23 @@ function desenharFaixa(estado) {
         title: `${c.nome}: ${rotulo}. Clique para abrir em foco; arraste para trocar de lugar.`,
         on: { click: () => window.launcher.focar(c.id).then(atualizar) },
       }, [el('span', { class: 'av', 'data-i': String(i % 4), textContent: inicial(c, i) }), el('span', { textContent: c.nome }), marca(tipo)]);
+      p.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (window.menuDaConta) window.menuDaConta(c);
+      });
       arrastavel(p, c.id);
       return p;
     }),
   );
-  const pedem = contas.filter((c) => PEDEM.has(estadoDe(c)[2]));
+  const mais = $('mais-conta');
+  const cheio = todasAsContas.length >= (estado.maxContas || 4);
+  mais.disabled = cheio;
+  mais.title = cheio ? `O launcher já tem ${estado.maxContas || 4} contas, o máximo pelos Termos do PokeIdle.` : 'Adicionar uma conta a este perfil';
+  const pedem = todasAsContas.filter((c) => PEDEM.has(estadoDe(c)[2]));
   $('sino-n').hidden = !pedem.length;
   $('sino-n').textContent = String(pedem.length);
   $('sino').title = pedem.length ? `${pedem.map((c) => c.nome).join(', ')} precisa de você` : 'Nenhuma conta precisa de você agora';
-  $('sino').onclick = () => pedem.length && window.launcher.focar(pedem[0].id).then(atualizar);
+  $('sino').onclick = () => window.abrirAvisos && window.abrirAvisos();
 }
 
 // ---------- cartões ----------
@@ -215,11 +230,16 @@ function cartao(c, i, tela, ui) {
   arrastavel(cab, c.id);
   const corpo = el('div', { class: `corpo${tela.leituras ? ' ' + tela.leituras : ''}` }, [
     el('div', { class: 'jogo' }, [el('div', { textContent: chave === 'outra-sessao' ? 'Tela do jogo pausada' : `Tela do jogo${l.hunt ? ' · ' + l.hunt.nome : ''}` })]),
-    tela.leituras ? el('div', { class: `leituras${['outra-sessao', 'pausada'].includes(chave) ? ' decisao' : ''}` }, leiturasDe(c, tela.leituras)) : null,
+    tela.leituras ? el('div', { class: `leituras${['outra-sessao', 'pausada', 'login', 'termos'].includes(chave) ? ' decisao' : ''}` }, leiturasDe(c, tela.leituras)) : null,
   ]);
   if (tela.leituras) corpo.style.setProperty('--t', `${tela.tamanho}px`);
   const s = el('section', { class: `cartao${PEDEM.has(chave) ? ' pede' : ''}${w < 520 ? ' estreito' : ''}${w < 360 ? ' mini' : ''}`, 'data-id': c.id, 'aria-label': `${c.nome}: ${rotulo}` }, [cab, corpo]);
-  for (const [k, v] of [['--x', tela.celula.x], ['--y', tela.celula.y], ['--w', tela.celula.width], ['--h', tela.celula.height], ['--cantos', cantos]]) s.style.setProperty(k, `${v}px`);
+  for (const [k, v] of [['--x', tela.celula.x], ['--y', tela.celula.y], ['--w', tela.celula.width], ['--h', tela.celula.height], ['--cantos', cantos], ['--respiro', respiro], ['--raio', raio]]) s.style.setProperty(k, `${v}px`);
+  s.addEventListener('contextmenu', (e) => {
+    if (!e.target.closest('.cab')) return;
+    e.preventDefault();
+    if (window.menuDaConta) window.menuDaConta(c);
+  });
   return s;
 }
 
@@ -236,6 +256,9 @@ function desenhar(estado) {
   if (arrastando) return; // não redesenha no meio de um arrastar
   desenharFaixa(estado);
   desenharCartoes();
+  if (window.desenharDock) window.desenharDock(estado);
+  if (window.conferirBoasVindas) window.conferirBoasVindas(estado);
+  if (window.conferirTutorial) window.conferirTutorial(estado);
 }
 
 async function atualizar() {
@@ -273,11 +296,16 @@ $('btn-atualizar').addEventListener('click', async () => {
 window.launcher.aoLayout((l) => {
   if (l && Array.isArray(l.telas)) telas = l.telas;
   if (l && l.cantos != null) cantos = l.cantos;
+  if (l && l.respiro != null) respiro = l.respiro;
+  if (l && l.raio != null) raio = l.raio;
+  if (l && l.dock) dock = l.dock;
   desenharCartoes();
+  if (window.desenharDock && ultimo) window.desenharDock(ultimo);
 });
 // Skin: aplica a que está em uso e acompanha as trocas (e a prévia do editor).
 window.launcher.aoSkin((t) => aplicarSkinNaPagina(t));
 window.launcher.skins.atual().then(aplicarSkinNaPagina).catch(() => {});
+window.addEventListener('stonks:atualizar', () => atualizar());
 atualizar();
 setInterval(atualizar, 3000);
 setInterval(desenharEvento, 1000);

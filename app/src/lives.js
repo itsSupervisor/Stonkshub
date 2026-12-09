@@ -4,14 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BrowserWindow, WebContentsView, session } from 'electron';
-import { calcularLayout } from './layout.js';
+import { fileURLToPath } from 'node:url';
 import { SCRIPTS } from './lives-paginas.js';
 import { PLATAFORMAS, escolherCanais, lerPontos, planoResgate, validarLives, AVISO_RAM_LIVES } from './lives-regras.js';
 
 const ESPERA_MS = 15_000;
 const RESGATE_CONFIRMA_MS = 3 * 60_000; // o jogo mostra o bônus "em segundos"; depois disso, avisa que não veio
 const NOME = { twitch: 'Twitch', kick: 'Kick' };
-const BARRA = 'https://barra-lives.invalid/';
+const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ui', 'lives.html');
 
 function comLimite(p, ms, msg) {
   let t;
@@ -19,7 +19,10 @@ function comLimite(p, ms, msg) {
 }
 
 export class Lives {
-  constructor({ pastaDados, avisar, listarContas = () => [] }) {
+  constructor({ pastaDados, avisar, listarContas = () => [], opcoesJanela = (o) => o, aoCriarJanela = () => {} }) {
+    this.opcoesJanela = opcoesJanela;
+    this.aoCriarJanela = aoCriarJanela;
+    this.rects = {}; // onde cada live fica na página da janela (a página mede e manda)
     this.pastaDados = pastaDados;
     this.avisar = avisar;
     this.listarContas = listarContas;
@@ -30,30 +33,22 @@ export class Lives {
   }
 
   // ---------- janela ----------
+  // Página própria (ui/lives.html), na skin do launcher: por conta, Twitch e Kick com o login e um lugar por live.
+  // A página mede onde fica cada lugar e manda para cá; cada live (uma view) é posta em cima do seu lugar.
   abrirJanela(mostrar = false) {
     if (!this.janela || this.janela.isDestroyed()) {
-      this.janela = new BrowserWindow({ width: 1280, height: 760, title: 'Lives — Twitch e Kick', backgroundColor: '#15111c', show: mostrar });
+      this.janela = new BrowserWindow(this.opcoesJanela({ width: 1320, height: 820, minWidth: 760, minHeight: 480, title: 'StonksHUB · Lives', show: mostrar }));
       this.janela.removeMenu();
-      this.atualizarBarra();
-      // Os botões da barra são links para um endereço que não existe: o launcher intercepta e age, sem abrir nada.
-      this.janela.webContents.on('will-navigate', (e, url) => {
-        if (!url.startsWith(BARRA)) return;
-        e.preventDefault();
-        const q = new URL(url).searchParams;
-        const conta = this.listarContas().find((c) => c.id === q.get('conta'));
-        const p = q.get('p');
-        if (!conta || !PLATAFORMAS.includes(p)) return;
-        const feito = q.get('acao') === 'entrar' ? this.entrar(conta, p) : this.jaEntrei(conta, p).then(() => this.verificar(conta));
-        Promise.resolve(feito).catch(() => {}).finally(() => this.atualizarBarra());
-      });
-      // Fechar só esconde: as lives continuam rodando (desligue no painel para parar).
+      this.janela.loadFile(PAGINA).catch(() => {});
+      this.janela.webContents.on('did-finish-load', () => this.atualizarBarra());
+      this.aoCriarJanela(this.janela);
+      // Fechar só esconde: as lives continuam rodando (desligue na própria janela ou no painel para parar).
       this.janela.on('close', (e) => {
         if (!this.encerrando) {
           e.preventDefault();
           this.janela.hide();
         }
       });
-      this.janela.on('resize', () => this.layout());
     }
     if (mostrar) {
       this.atualizarBarra();
@@ -63,40 +58,65 @@ export class Lives {
     return this.janela;
   }
 
-  // Barra no topo da janela Lives: por conta, "Entrar na Twitch/Kick" e "Já entrei", com a situação de cada uma.
-  atualizarBarra() {
-    if (!this.janela || this.janela.isDestroyed()) return;
-    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    const nome = { twitch: 'Twitch', kick: 'Kick' };
-    const linhas = this.listarContas().map((c) => {
+  // Estado para a página da janela (só dados: nomes, situação do login e os lugares de cada live).
+  estadoJanela() {
+    // Só contas do PokeIdle (as lives dão os drops do jogo).
+    return this.listarContas().filter((c) => !c.jogo || c.jogo.automacao).map((c) => {
       const m = this.mem(c.id);
-      const plats = PLATAFORMAS.map((p) => {
-        const entrando = m.loginAte && m.loginAte[p] > Date.now();
-        const sit = entrando ? 'entre na página abaixo e clique em Já entrei' : m.logado && m.logado[p] ? 'conectada ✓' : m.logado && m.logado[p] === false ? 'não conectada' : 'não conferida';
-        const link = (acao, txt) => `<a href="${BARRA}?conta=${encodeURIComponent(c.id)}&p=${p}&acao=${acao}">${txt}</a>`;
-        return `<span class="p"><b>${nome[p]}</b> <i>${esc(sit)}</i> ${link('entrar', 'Entrar na ' + nome[p])}${entrando ? link('ja', 'Já entrei') : ''}</span>`;
-      }).join('');
-      return `<div><b class="c">${esc(c.nome)}</b>${plats}</div>`;
-    }).join('');
-    const css = 'body{margin:0;background:#15111c;color:#ccc;font:13px sans-serif}div{display:flex;gap:14px;align-items:center;padding:6px 10px;height:32px;box-sizing:border-box;border-bottom:1px solid #2a2333;overflow:hidden;white-space:nowrap}.c{color:#fff}.p{display:inline-flex;gap:6px;align-items:center}i{color:#998fa8;font-style:normal}a{background:#7c4dff;color:#fff;text-decoration:none;padding:3px 8px;border-radius:5px}';
-    const html = `<!doctype html><meta charset="utf-8"><style>${css}</style>${linhas || '<div>Nenhuma conta aberta.</div>'}`;
-    this.janela.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(() => {});
+      const r = c.lives || validarLives({});
+      return {
+        id: c.id,
+        nome: c.nome,
+        ligado: r.ligado,
+        plataformas: PLATAFORMAS.map((p) => {
+          const entrando = !!(m.loginAte && m.loginAte[p] > Date.now());
+          const abertos = [...this.slots.values()].filter((s) => s.conta === c.id && s.plataforma === p);
+          const n = Math.max(r[p].ligado ? r[p].canais : 0, ...abertos.map((s) => s.i + 1), entrando ? 1 : 0);
+          const logado = m.logado ? m.logado[p] : undefined;
+          return {
+            p,
+            nome: NOME[p],
+            ligado: r[p].ligado,
+            canais: r[p].canais,
+            entrando,
+            conectada: logado === true ? true : logado === false ? false : null,
+            vinculada: (m.vinculadas || {})[p] || null,
+            slots: Array.from({ length: n }, (_, i) => {
+              const s = this.slots.get(`${c.id}:${p}:${i}`);
+              return { i, chave: `${c.id}:${p}:${i}`, canal: s ? s.canal : null, aberto: !!s };
+            }),
+          };
+        }),
+      };
+    });
   }
 
-  alturaBarra() {
-    return 32 * Math.max(1, this.listarContas().length);
+  // (nome antigo) Manda o estado para a página da janela.
+  atualizarBarra() {
+    if (!this.janela || this.janela.isDestroyed()) return;
+    this.janela.webContents.send('lives:estado', this.estadoJanela());
+  }
+
+  definirRects(rects) {
+    this.rects = rects && typeof rects === 'object' ? rects : {};
+    this.layout();
   }
 
   layout() {
     if (!this.janela || this.janela.isDestroyed()) return;
-    const { width, height: alturaTotal } = this.janela.getContentBounds();
-    const topo = this.alturaBarra();
-    const height = Math.max(100, alturaTotal - topo);
-    const ids = [...this.slots.keys()];
-    for (const c of calcularLayout({ ids, modo: 'grid', area: { x: 0, y: 0, w: width, h: height } })) {
-      const s = this.slots.get(c.id);
-      if (s) s.view.setBounds({ x: c.x, y: c.y + topo, width: c.width, height: c.height });
+    for (const s of this.slots.values()) {
+      const r = this.rects[s.chave];
+      const ok = r && [r.x, r.y, r.w, r.h].every((v) => Number.isFinite(v)) && r.w > 20 && r.h > 20;
+      if (ok) s.view.setBounds({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.w), height: Math.round(r.h) });
+      s.view.setVisible(!!ok);
     }
+  }
+
+  // Conta removida do launcher: fecha as lives dela.
+  fecharDaConta(contaId) {
+    for (const s of [...this.slots.values()]) if (s.conta === contaId) this.fecharSlot(s.chave);
+    this.memoria.delete(contaId);
+    this.atualizarBarra();
   }
 
   // ---------- memória por conta (pontos lidos por canal etc.), persistida ----------
@@ -151,6 +171,7 @@ export class Lives {
     });
     this.slots.set(chave, slot);
     this.layout();
+    this.atualizarBarra();
     return slot;
   }
 
@@ -161,6 +182,7 @@ export class Lives {
     if (!s.view.webContents.isDestroyed()) s.view.webContents.close();
     this.slots.delete(chave);
     this.layout();
+    this.atualizarBarra();
   }
 
   // Não espera o carregamento (a promessa do loadURL pode não voltar em páginas de live): a rodada seguinte lê.

@@ -14,3 +14,6 @@ app/extensoes/radar/
 # rascunhos internos de design e mockups (não vão para o repositório público)
 design/
 docs/mockups-anuncio/
+
+# vídeo de lançamento: quadros capturados do jogo e renders
+video/

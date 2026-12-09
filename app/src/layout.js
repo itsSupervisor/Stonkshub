@@ -60,14 +60,18 @@ export const LEITURAS_BAIXO = 132;
 export const LEITURAS_FAIXA = 64;
 export const larguraLeituras = (w) => (w >= 900 ? 264 : 220);
 
-export function calcularTelas({ ids, modo, foco, area, espaco = 16 }) {
+// borda: espessura da borda do cartão na skin; respiro: espaço entre a borda e a tela do jogo (moldura em volta do jogo).
+// semLeituras: contas de jogos que o launcher só abre (sem leituras de XP, ouro...): o jogo ocupa o cartão todo.
+export function calcularTelas({ ids, modo, foco, area, espaco = 16, borda = 1, respiro = 0, semLeituras = [] }) {
   const principal = ids.includes(foco) ? foco : ids[0];
   return calcularLayout({ ids, modo, foco, area, espaco }).map((c) => {
-    const corpo = { x: c.x + 1, y: c.y + CABECALHO, width: c.width - 2, height: c.height - CABECALHO - 1 };
+    const corpo = { x: c.x + borda, y: c.y + CABECALHO, width: c.width - 2 * borda, height: c.height - CABECALHO - borda };
     const jogo = { ...corpo };
     let leituras = null;
     let tamanho = 0;
-    if (modo === 'foco') {
+    if (semLeituras.includes(c.id)) {
+      /* só a tela do jogo */
+    } else if (modo === 'foco') {
       if (c.id === principal && corpo.height >= 300) [leituras, tamanho] = ['faixa', LEITURAS_FAIXA];
     } else if (modo === 'colunas' || corpo.width < 560) {
       if (corpo.height >= 360) [leituras, tamanho] = ['baixo', LEITURAS_BAIXO];
@@ -76,8 +80,10 @@ export function calcularTelas({ ids, modo, foco, area, espaco = 16 }) {
     }
     if (leituras === 'lado') jogo.width -= tamanho;
     else if (leituras) jogo.height -= tamanho;
-    jogo.width = Math.max(0, jogo.width);
-    jogo.height = Math.max(0, jogo.height);
+    jogo.x += respiro;
+    jogo.y += respiro;
+    jogo.width = Math.max(0, jogo.width - 2 * respiro);
+    jogo.height = Math.max(0, jogo.height - 2 * respiro);
     return { id: c.id, celula: { x: c.x, y: c.y, width: c.width, height: c.height }, jogo, leituras, tamanho };
   });
 }

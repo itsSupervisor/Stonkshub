@@ -18,7 +18,6 @@ export function validarConfig(config) {
   }
 
   const contas = Array.isArray(config.contas) ? config.contas : [];
-  if (contas.length === 0) throw new Error('config.json: a lista "contas" está vazia.');
   if (contas.length > MAX_CONTAS) {
     throw new Error(`config.json: no máximo ${MAX_CONTAS} contas. Os Termos do PokeIdle banem quem passa disso.`);
   }
@@ -36,6 +35,16 @@ export function validarConfig(config) {
     throw new Error('config.json: defina "painel.senha" com pelo menos 12 caracteres (e diferente do exemplo).');
   }
   return config;
+}
+
+export const arquivoConfig = (raiz) => path.join(raiz, 'config.json');
+
+// Grava o config inteiro de uma vez (arquivo temporário e troca), para um desligamento no meio não deixar meio arquivo.
+export function salvarConfig(raiz, config) {
+  const arquivo = arquivoConfig(raiz);
+  const tmp = arquivo + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(config, null, 2));
+  fs.renameSync(tmp, arquivo);
 }
 
 export function carregarConfig(raiz) {

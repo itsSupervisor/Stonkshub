@@ -1,6 +1,4 @@
-:root { --fundo: #15111c; --cartao: #241c30; --borda: #352a45; --texto: #ece6f5; --fraco: #9d91b0; --verde: #4ccb7a; --amarelo: #f2c14e; --vermelho: #ef5b6b; --roxo: #a77bf3; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.pagina-celular { overflow: auto; font-size: 14px; line-height: 1.45; }
 main { padding: 20px 24px; }
 h1 { font-size: 20px; margin: 0 0 4px; }
 .estado { color: var(--fraco); margin: 0 0 16px; }

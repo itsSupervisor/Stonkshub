@@ -605,6 +605,13 @@ export class Conta {
     if (this.view) this.view.setBounds(caixa);
   }
 
+  // Conta de outro perfil (ou algo da página por cima): a tela some, mas o jogo continua rodando.
+  setVisivel(sim) {
+    if (!this.view || this.visivel === sim) return;
+    this.view.setVisible(sim);
+    this.visivel = sim;
+  }
+
   // Limite de quadros por segundo da página do jogo (0 = sem limite). Só desenha menos; o jogo segue igual.
   aplicarFps(alvo, forcar = false) {
     const wc = this.webContents;

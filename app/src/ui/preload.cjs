@@ -2,6 +2,9 @@
 // Só expõe estas funções; a página não tem acesso ao Node.
 const { contextBridge, ipcRenderer } = require('electron');
 
+// O sistema (Windows, Mac ou Linux) decide onde ficam os botões da janela; o CSS abre espaço para eles.
+window.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.so = process.platform; });
+
 contextBridge.exposeInMainWorld('launcher', {
   estado: () => ipcRenderer.invoke('estado'),
   mudarModo: (modo) => ipcRenderer.invoke('ui:modo', modo),
@@ -35,6 +38,41 @@ contextBridge.exposeInMainWorld('launcher', {
     importar: () => ipcRenderer.invoke('skin:importar'),
     exportar: (id) => ipcRenderer.invoke('skin:exportar', id),
     imagem: (tipo) => ipcRenderer.invoke('skin:imagem', tipo === 'pequena' ? 'pequena' : 'fundo'),
+  },
+  // Perfis (cada um com o seu jogo e as suas contas) e as contas de cada perfil.
+  perfis: {
+    escolher: (id) => ipcRenderer.invoke('perfil:escolher', id),
+    criar: (dados) => ipcRenderer.invoke('perfil:criar', dados),
+    renomear: (id, nome) => ipcRenderer.invoke('perfil:renomear', id, nome),
+    imagem: (id, dados) => ipcRenderer.invoke('perfil:imagem', id, dados),
+    apagar: (id) => ipcRenderer.invoke('perfil:apagar', id),
+    dock: (borda) => ipcRenderer.invoke('ui:dock', borda),
+  },
+  contas: {
+    criar: (dados) => ipcRenderer.invoke('conta:criar', dados),
+    renomear: (id, nome) => ipcRenderer.invoke('conta:renomear', id, nome),
+    remover: (id) => ipcRenderer.invoke('conta:remover', id),
+  },
+  // Algo da página por cima das telas do jogo (aviso, janelinha): as telas somem enquanto isso.
+  tutorialConcluido: () => ipcRenderer.invoke('tutorial:concluir'),
+  cobrir: (sim) => ipcRenderer.invoke('ui:cobrir', !!sim),
+  // Primeira abertura: entrar no StonksHUB com e-mail e código e escolher o jogo.
+  boasVindas: {
+    estado: () => ipcRenderer.invoke('boasvindas:estado'),
+    pedirCodigo: (email) => ipcRenderer.invoke('boasvindas:codigo', email),
+    entrar: (email, codigo) => ipcRenderer.invoke('boasvindas:entrar', email, codigo),
+    segundoFator: (desafio, codigo) => ipcRenderer.invoke('boasvindas:2fa', desafio, codigo),
+    jogo: (dados) => ipcRenderer.invoke('boasvindas:jogo', dados),
+    concluir: () => ipcRenderer.invoke('boasvindas:concluir'),
+  },
+  lives: {
+    estado: () => ipcRenderer.invoke('lives:janela'),
+    entrar: (conta, p) => ipcRenderer.invoke('lives:entrar', conta, p),
+    jaEntrei: (conta, p) => ipcRenderer.invoke('lives:jaEntrei', conta, p),
+    ligar: (conta, sim) => ipcRenderer.invoke('lives:ligar', conta, !!sim),
+    canais: (conta, p, delta) => ipcRenderer.invoke('lives:canais', conta, p, Number(delta) || 0),
+    rects: (r) => ipcRenderer.invoke('lives:rects', r),
+    aoEstado: (fn) => ipcRenderer.on('lives:estado', (_e, e) => fn(e)),
   },
   ajustes: {
     abrir: () => ipcRenderer.invoke('ajustes:abrir'),

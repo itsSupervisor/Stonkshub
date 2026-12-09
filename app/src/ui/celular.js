@@ -48,3 +48,7 @@ $('desvincular').addEventListener('click', async () => {
 
 atualizar();
 setInterval(atualizar, 3000);
+
+// Na skin do launcher, como as outras janelas.
+window.launcher.aoSkin((t) => aplicarSkinNaPagina(t));
+window.launcher.skins.atual().then(aplicarSkinNaPagina).catch(() => {});

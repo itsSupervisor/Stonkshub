@@ -29,3 +29,14 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 4px; }
+
+/* Barra de título própria (sem a barra preta do sistema): arrasta a janela; os botões − □ × do sistema ficam por
+   cima, à direita (Windows e Linux) ou os três círculos à esquerda (Mac), já na cor da skin. */
+.barra-janela { position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 10px;
+  padding: 0 150px 0 14px; background: var(--barra); border-bottom: 1px solid var(--borda); -webkit-app-region: drag; user-select: none; font-size: 13px; }
+.barra-janela img { width: 20px; height: 20px; flex: none; }
+.barra-janela b { font: 500 13px var(--font-display); }
+.barra-janela .fraco { color: var(--fraco); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barra-janela button, .barra-janela a, .barra-janela input { -webkit-app-region: no-drag; }
+:root[data-so="darwin"] .barra-janela { padding-left: 84px; padding-right: 14px; }
+body.com-barra { padding-top: 40px; }

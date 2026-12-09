@@ -130,6 +130,50 @@ export class Hub {
     return this.resumo();
   }
 
+  // ---------- entrar direto pelo launcher (primeira abertura): e-mail → código → vincula este PC ----------
+  // A sessão aberta aqui só serve para gerar o código de vínculo; logo depois o launcher sai dela.
+  async postarHub(caminho, corpo, cookie) {
+    const r = await fetch(`${this.url}${caminho}`, {
+      method: 'POST',
+      headers: { 'X-Painel': '1', 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+      body: JSON.stringify(corpo || {}),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(String(dados.erro || `o StonksHUB respondeu ${r.status}`).slice(0, 200));
+    const brutos = typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : [r.headers.get('set-cookie') || ''];
+    const sessao = brutos.map((s) => String(s).split(';')[0].trim()).find((s) => /^hub=[A-Za-z0-9_-]{16,}$/.test(s));
+    return { dados, cookie: sessao || null };
+  }
+
+  async pedirCodigo(email) {
+    const e = String(email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 200) throw new Error('Digite um e-mail válido.');
+    await this.postarHub('/h/auth/codigo', { email: e });
+    return true;
+  }
+
+  async entrarComCodigo(email, codigo, nomePc) {
+    const { dados, cookie } = await this.postarHub('/h/auth/verificar', { email: String(email || '').trim(), codigo: String(codigo || '').replace(/\D/g, '') });
+    if (dados.precisa2fa) return { precisa2fa: true, desafio: String(dados.desafio || '') };
+    return this.vincularComSessao(cookie, nomePc);
+  }
+
+  async segundoFator(desafio, codigo, nomePc) {
+    const { cookie } = await this.postarHub('/h/auth/2fa', { desafio: String(desafio || ''), codigo: String(codigo || '').trim() });
+    return this.vincularComSessao(cookie, nomePc);
+  }
+
+  async vincularComSessao(cookie, nomePc) {
+    if (!cookie) throw new Error('O StonksHUB não abriu a sessão. Tente de novo.');
+    try {
+      const { dados } = await this.postarHub('/h/pcs/codigo', {}, cookie);
+      return await this.vincular(dados.codigo, nomePc);
+    } finally {
+      await this.postarHub('/h/auth/sair', {}, cookie).catch(() => {});
+    }
+  }
+
   // Esquece o vínculo neste PC (no app, o jogador também pode remover o PC da conta).
   desvincular() {
     this.desligar();
