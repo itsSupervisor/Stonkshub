@@ -6,9 +6,10 @@
 //    XP (300 na Twitch, 200 na Kick), Capture Boost (500), Shiny Boost (1.000). As horas se somam.
 export const PLATAFORMAS = ['twitch', 'kick'];
 export const TIPOS_BONUS = ['shiny', 'captura', 'xp']; // também a ordem de prioridade dos resgates
-// Quantas lives abrir é escolha de cada um; o limite real é a memória do PC (o painel avisa acima de AVISO_RAM_LIVES).
-export const MAX_CANAIS_POR_PLATAFORMA = 12;
-export const AVISO_RAM_LIVES = 8; // acima disso, o painel avisa do consumo de memória
+// Quantas lives abrir é escolha de cada um, até o limite que ainda rende pontos. A Twitch só conta o tempo assistido
+// de 2 canais ao mesmo tempo por conta (o mesmo limite que os mineradores de pontos usam): uma 3ª live só gastaria RAM.
+export const MAX_CANAIS = { twitch: 2, kick: 4 };
+export const MAX_CANAIS_POR_PLATAFORMA = Math.max(...Object.values(MAX_CANAIS));
 
 export const LIVES_PADRAO = Object.freeze({
   ligado: false,
@@ -33,7 +34,7 @@ export function validarLives(entrada = {}) {
     const e = entrada[p] || {};
     r[p].ligado = e.ligado !== false;
     const n = Math.floor(Number(e.canais));
-    r[p].canais = Number.isFinite(n) ? Math.min(MAX_CANAIS_POR_PLATAFORMA, Math.max(0, n)) : 2;
+    r[p].canais = Number.isFinite(n) ? Math.min(MAX_CANAIS[p], Math.max(0, n)) : 2;
     r[p].favoritos = (Array.isArray(e.favoritos) ? e.favoritos : String(e.favoritos || '').split(/[\s,;]+/))
       .map((c) => String(c).trim().toLowerCase())
       .filter(canalValido)

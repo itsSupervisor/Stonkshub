@@ -11,6 +11,8 @@ import { iniciarPainel } from './painel.js';
 import { validarRegras, REGIOES } from './automacao.js';
 import { validarOrcamento } from './rotom.js';
 import { Lives } from './lives.js';
+// Aviso de memória: acima disso (% da RAM do PC em uso), o launcher avisa e diz quanto é dele.
+const AVISO_RAM_PC = 85;
 import { Extensoes } from './extensoes.js';
 import { validarAjustes, carregarAjustes, salvarAjustes, fpsAgora, contasParaRecarregar, FPS, RECARGA_HORAS } from './ajustes.js';
 import { Skins, paraTela, escreverArquivoSkin, lerImagem, CORES, ESTILOS, FONTES, ENFEITES, MAX_IMAGEM_SKIN, MAX_IMAGEM_PEQUENA, MAX_ARQUIVO_SKIN } from './skins.js';
@@ -276,7 +278,16 @@ function usoDoSistema() {
     const m = app.getAppMetrics();
     const cpu = m.reduce((s, p) => s + (p.cpu ? p.cpu.percentCPUUsage : 0), 0) / Math.max(1, os.cpus().length);
     const ramKb = m.reduce((s, p) => s + (p.memory ? p.memory.workingSetSize : 0), 0);
-    return { cpu: Math.round(cpu), ramGb: Math.round((ramKb / 1024 / 1024) * 10) / 10 };
+    const total = os.totalmem();
+    return {
+      cpu: Math.round(cpu),
+      ramGb: Math.round((ramKb / 1024 / 1024) * 10) / 10,
+      // Quanto do PC o launcher ocupa e quanto do PC está em uso (com os outros programas).
+      ramPct: Math.round(((ramKb * 1024) / total) * 100),
+      pcPct: Math.round((1 - os.freemem() / total) * 100),
+      pcGb: Math.round((total / 1024 ** 3) * 10) / 10,
+      livesGb: lives ? Math.round((lives.memoria().total / 1024) * 10) / 10 : 0,
+    };
   } catch {
     return null;
   }
@@ -971,6 +982,16 @@ async function principal() {
   setInterval(() => {
     for (const conta of contas) conta.verificarSniper().catch((erro) => (conta.sniper.erro = String(erro.message || erro).slice(0, 200)));
   }, 15_000);
+
+  // Memória: avisa (no máximo a cada 30 min) quando o PC passa de AVISO_RAM_PC % em uso, dizendo quanto é do launcher.
+  let avisoRamEm = 0;
+  setInterval(() => {
+    const s = usoDoSistema();
+    if (!s || s.pcPct < AVISO_RAM_PC || Date.now() - avisoRamEm < 30 * 60_000) return;
+    avisoRamEm = Date.now();
+    const vir = (n) => String(n).replace('.', ',');
+    avisar(null, 'Memória do PC quase cheia', `O PC está com ${s.pcPct}% da RAM em uso. O StonksHUB usa ${vir(s.ramGb)} GB (${s.ramPct}%)${s.livesGb ? `, sendo ${vir(s.livesGb)} GB das lives` : ''}. Diminua as lives por conta ou ligue o modo Economia.`, { notificar: true });
+  }, 60_000);
 
   // Lives: uma rodada por minuto por conta (abre/troca canais, coleta baú, lê pontos, resgata).
   let livesRodando = false;

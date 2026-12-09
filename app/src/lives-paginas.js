@@ -97,6 +97,7 @@ export function lerKick() {
     .find((e) => vis(e) && /\d/.test(texto(e)));
   const offline = [...document.querySelectorAll('h1,h2,h3,span,div')].some((e) => vis(e) && /^(offline|est[aá] offline)$/i.test(texto(e)));
   return {
+    altura: video ? video.videoHeight : 0,
     logado: !entrar && !!document.querySelector('[data-testid="navbar-account"]'),
     precisaEntrar: !!entrar,
     tocando: !!(video && !video.paused && video.readyState > 2),
@@ -171,6 +172,26 @@ export async function resgatarKick(titulo, horas, custo) {
   return { ok: true, motivo: 'pedido de resgate enviado', preco };
 }
 
+// Kick: a qualidade escolhida não fica salva, então a cada página nova escolhe 160p no menu "Qualidade" do player,
+// como uma pessoa faria (12/2026: botão aria-label "Qualidade" ou "Quality"; opções são <label> "Auto", "480p", "360p", "160p").
+export async function qualidadeKick() {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const video = document.querySelector('video');
+  if (!video) return false;
+  video.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 50, clientY: 50 }));
+  await espera(500);
+  const botao = [...document.querySelectorAll('button')].find((b) => /^(qualidade|quality)$/i.test((b.getAttribute('aria-label') || '').trim()));
+  if (!botao) return false;
+  botao.click();
+  await espera(900);
+  const opcoes = [...document.querySelectorAll('label')].filter((l) => /^\d{3,4}p\d*$/i.test(l.textContent.trim()));
+  const menor = opcoes.sort((a, b) => parseInt(a.textContent, 10) - parseInt(b.textContent, 10))[0];
+  if (menor) menor.click();
+  await espera(300);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return !!menor;
+}
+
 export const SCRIPTS = {
   twitch: {
     url: (canal) => `https://www.twitch.tv/${canal}`,
@@ -187,6 +208,8 @@ export const SCRIPTS = {
     ler: () => `(${lerKick.toString()})()`,
     bau: () => 'false',
     resgatar: (titulo, horas, custo) => `(${resgatarKick.toString()})(${JSON.stringify(titulo)}, ${Number(horas) || 1}, ${Number(custo) || 0})`,
-    preparar: () => 'true',
+    // Sem o "modo ambiente" (um fundo borrado com uma cópia do vídeo, que gasta placa de vídeo à toa).
+    preparar: () => `(() => { try { localStorage.setItem('ambient_mode_enabled', 'false'); return true; } catch (e) { return false; } })()`,
+    qualidade: () => `(${qualidadeKick.toString()})()`,
   },
 };

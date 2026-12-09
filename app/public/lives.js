@@ -22,7 +22,7 @@ function cartaoLives(c) {
   const plat = {};
   const blocosPlat = ['twitch', 'kick'].map((p) => {
     const lig = criar('input', { type: 'checkbox', checked: r[p].ligado });
-    const canais = escolha(String(r[p].canais), [0, 1, 2, 3, 4, 6, 8, 10, 12].map((n) => [String(n), n === 0 ? 'nenhum' : n === 1 ? '1 canal' : `${n} canais`]));
+    const canais = escolha(String(r[p].canais), (p === 'twitch' ? [0, 1, 2] : [0, 1, 2, 3, 4]).map((n) => [String(n), n === 0 ? 'nenhum' : n === 1 ? '1 canal' : `${n} canais`]));
     const fav = criar('input', { type: 'text', value: r[p].favoritos.join(', '), placeholder: 'ex.: rodil, kennzy (vazio = automático)' });
     plat[p] = { lig, canais, fav };
     return criar('fieldset', {}, [
@@ -66,7 +66,7 @@ function cartaoLives(c) {
 
   const caixa = criar('div', { className: 'form-auto' }, [
     criar('div', { className: 'topo' }, [criar('h2', { textContent: c.nome }), criar('label', { className: 'check' }, [ligado, 'Ligadas'])]),
-    criar('p', { className: 'nota', textContent: 'Assiste aos canais oficiais do jogo ao vivo (160p, sem som), coleta o baú e lê os pontos de cada canal. Quando um canal tem pontos para as horas escolhidas, resgata o bônus (prioridade: Shiny, Captura, XP). Abra quantas o PC aguentar: cada live consome cerca de 150 a 300 MB de RAM.' }),
+    criar('p', { className: 'nota', textContent: 'Assiste aos canais oficiais do jogo ao vivo (160p, sem som), coleta o baú e lê os pontos de cada canal. Quando um canal tem pontos para as horas escolhidas, resgata o bônus (prioridade: Shiny, Captura, XP). Até 2 lives da Twitch (a Twitch só conta 2 canais assistidos ao mesmo tempo) e 4 da Kick por conta. Cada live usa cerca de 300 MB de RAM: o launcher não baixa imagens, emotes e anúncios, esconde as mensagens do chat e recarrega a live que passar de 500 MB.' }),
     conectar,
     vivo,
     ...blocosPlat,

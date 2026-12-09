@@ -3,10 +3,11 @@
 // Tudo fica numa janela "Lives" (pode minimizar: o vídeo continua). O som é cortado pelo launcher.
 import fs from 'node:fs';
 import path from 'node:path';
-import { BrowserWindow, WebContentsView, session } from 'electron';
+import { app, BrowserWindow, WebContentsView, session } from 'electron';
 import { fileURLToPath } from 'node:url';
 import { SCRIPTS } from './lives-paginas.js';
-import { PLATAFORMAS, escolherCanais, lerPontos, planoResgate, validarLives, AVISO_RAM_LIVES } from './lives-regras.js';
+import { PLATAFORMAS, escolherCanais, lerPontos, planoResgate, validarLives } from './lives-regras.js';
+import { PREFERENCIAS, definirLogin, memoriaDe, precisaRecarregar, prepararPagina, prepararSessao } from './lives-leve.js';
 
 const ESPERA_MS = 15_000;
 const RESGATE_CONFIRMA_MS = 3 * 60_000; // o jogo mostra o bônus "em segundos"; depois disso, avisa que não veio
@@ -29,7 +30,6 @@ export class Lives {
     this.janela = null;
     this.slots = new Map(); // `${conta}:${plataforma}:${i}` → { conta, plataforma, i, view, canal, estado }
     this.memoria = new Map(); // conta → { pontos: { twitch: {canal: n}, kick: {} }, bloqueados: {twitch: [], kick: []}, pendente: {...}, avisos: Set }
-    this.avisouRam = false;
   }
 
   // ---------- janela ----------
@@ -157,17 +157,22 @@ export class Lives {
     if (this.slots.has(chave)) return this.slots.get(chave);
     const janela = this.abrirJanela(false);
     const ses = session.fromPartition(`persist:${plataforma}-${conta.id}`);
-    const view = new WebContentsView({ webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+    prepararSessao(ses); // lives leves: sem imagens, fontes e anúncios (ver lives-leve.js)
+    const view = new WebContentsView({ webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, ...PREFERENCIAS } });
     view.webContents.setAudioMuted(true);
+    prepararPagina(view.webContents, plataforma);
     view.webContents.setWindowOpenHandler(({ url }) => (/^https:\/\//.test(url) && BrowserWindow.getAllWindows().length < 12 ? { action: 'allow' } : { action: 'deny' }));
     janela.contentView.addChildView(view);
-    const slot = { chave, conta: conta.id, plataforma, i, view, canal: null, estado: null, preparado: false, pronto: false };
+    const slot = { chave, conta: conta.id, plataforma, i, view, canal: null, estado: null, preparado: false, pronto: false, recarregadaEm: Date.now(), mb: 0 };
     // Página pronta = o documento principal carregou (páginas de live nunca param de baixar coisas).
     view.webContents.on('dom-ready', () => { slot.pronto = true; });
     view.webContents.on('did-start-navigation', (e, _url, mesmoDoc, principal) => {
       const principalNav = e && 'isMainFrame' in e ? e.isMainFrame : principal;
       const mesmo = e && 'isSameDocument' in e ? e.isSameDocument : mesmoDoc;
-      if (principalNav && !mesmo) slot.pronto = false;
+      if (principalNav && !mesmo) {
+        slot.pronto = false;
+        slot.qualidadeTentada = false;
+      }
     });
     this.slots.set(chave, slot);
     this.layout();
@@ -201,6 +206,7 @@ export class Lives {
   async entrar(conta, plataforma) {
     const mem = this.mem(conta.id);
     mem.loginAte = { ...(mem.loginAte || {}), [plataforma]: Date.now() + 15 * 60_000 };
+    definirLogin(session.fromPartition(`persist:${plataforma}-${conta.id}`), true); // a página aparece inteira para entrar
     const slot = this.abrirSlot(conta, plataforma, 0);
     slot.canal = null;
     slot.preparado = false;
@@ -213,6 +219,7 @@ export class Lives {
   async jaEntrei(conta, plataforma) {
     const mem = this.mem(conta.id);
     if (mem.loginAte) mem.loginAte[plataforma] = 0;
+    definirLogin(session.fromPartition(`persist:${plataforma}-${conta.id}`), false);
     mem.avisos.delete(`entrar-${plataforma}`);
     const slot = this.slots.get(`${conta.id}:${plataforma}:0`);
     if (slot && slot.pronto) {
@@ -232,7 +239,9 @@ export class Lives {
       // Qual conta da Twitch/Kick está vinculada no jogo (só para mostrar no painel).
       if (info && info[p]) mem.vinculadas = { ...(mem.vinculadas || {}), [p]: info[p].vinculado ? info[p].login || 'vinculada' : 'não vinculada' };
       // Enquanto o usuário faz login na janela Lives (mesmo com as lives desligadas), não mexe nas páginas desta plataforma.
-      if (mem.loginAte && mem.loginAte[p] > Date.now()) continue;
+      const entrando = !!(mem.loginAte && mem.loginAte[p] > Date.now());
+      definirLogin(session.fromPartition(`persist:${p}-${conta.id}`), entrando);
+      if (entrando) continue;
       const n = regras.ligado && regras[p].ligado ? regras[p].canais : 0;
       // fecha slots a mais
       for (const s of [...this.slots.values()]) if (s.conta === conta.id && s.plataforma === p && s.i >= n) this.fecharSlot(s.chave);
@@ -263,11 +272,38 @@ export class Lives {
       }
       this.conferirResgate(conta, p, li, mem);
     }
-    const total = this.slots.size;
-    if (total > AVISO_RAM_LIVES && !this.avisouRam) {
-      this.avisouRam = true;
-      this.avisar(null, 'Muitas lives abertas', `${total} lives abertas: cada uma consome cerca de 150 a 300 MB de RAM. Confira a memória do PC.`, { notificar: true });
+    this.cuidarDaMemoria(conta, mem);
+  }
+
+  // Mede cada live desta conta e recarrega a que inchou (o vazamento de memória das páginas de live cresce com as horas).
+  // Os pontos ficam guardados na Twitch/Kick; a recarga só não acontece no meio de um resgate ou de um login.
+  cuidarDaMemoria(conta, mem) {
+    let metricas;
+    try {
+      metricas = app.getAppMetrics();
+    } catch {
+      return;
     }
+    for (const s of this.slots.values()) {
+      if (s.conta !== conta.id || s.view.webContents.isDestroyed()) continue;
+      s.mb = memoriaDe(s.view.webContents, metricas);
+      const ocupada = !!(mem.pendente[s.plataforma] || (mem.loginAte && mem.loginAte[s.plataforma] > Date.now()) || !s.canal);
+      if (!precisaRecarregar({ plataforma: s.plataforma, mb: s.mb, recarregadaEm: s.recarregadaEm, ocupada })) continue;
+      conta.registrar(`${NOME[s.plataforma]}: ${s.canal} chegou a ${s.mb} MB; recarreguei a live para liberar memória`);
+      s.recarregadaEm = Date.now();
+      s.pronto = false;
+      s.view.webContents.reload();
+    }
+  }
+
+  // Memória das lives (MB), para o painel.
+  memoria() {
+    const r = { total: 0, porConta: {} };
+    for (const s of this.slots.values()) {
+      r.total += s.mb || 0;
+      r.porConta[s.conta] = (r.porConta[s.conta] || 0) + (s.mb || 0);
+    }
+    return r;
   }
 
   async cuidarDoSlot(conta, slot, regras, li, mem) {
@@ -299,6 +335,11 @@ export class Lives {
     if (e.offline) {
       slot.canal = null;
       return;
+    }
+    // Kick em qualidade mínima (a Twitch já abre em 160p pelo preparar).
+    if (SCRIPTS[p].qualidade && e.altura > 160 && !slot.qualidadeTentada) {
+      slot.qualidadeTentada = true;
+      await this.rodar(slot, SCRIPTS[p].qualidade()).catch(() => false);
     }
     if (e.bau && (await this.rodar(slot, SCRIPTS[p].bau()))) conta.registrar(`${NOME[p]}: baú coletado em ${slot.canal}`);
     if (e.pontos != null) {

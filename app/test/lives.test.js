@@ -52,7 +52,7 @@ test('resgate: shiny primeiro, espera juntar as horas escolhidas, não gasta em 
 
 test('validação das lives', () => {
   const r = validarLives({ ligado: true, twitch: { canais: 99, favoritos: 'Rodil, matta x"><' }, resgate: { shiny: { ligado: true, horas: 7 } } });
-  assert.equal(r.twitch.canais, 12);
+  assert.equal(r.twitch.canais, 2); // a Twitch só conta 2 canais assistidos ao mesmo tempo
   assert.deepEqual(r.twitch.favoritos, ['rodil', 'matta']);
   assert.equal(r.resgate.shiny.horas, 1);
   assert.equal(r.resgate.xp.ligado, false);

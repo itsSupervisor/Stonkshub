@@ -40,7 +40,7 @@ function plataforma(c, pl) {
   const qtd = el('span', { class: 'qtd', title: 'Quantas lives desta plataforma esta conta assiste' }, [
     el('button', { type: 'button', class: 'ic', textContent: '−', disabled: pl.canais <= 0, on: { click: () => fazer(window.launcher.lives.canais(c.id, pl.p, -1)) } }),
     el('span', { textContent: `${pl.canais} ${pl.canais === 1 ? 'live' : 'lives'}` }),
-    el('button', { type: 'button', class: 'ic', textContent: '+', disabled: pl.canais >= 12, on: { click: () => fazer(window.launcher.lives.canais(c.id, pl.p, 1)) } }),
+    el('button', { type: 'button', class: 'ic', textContent: '+', disabled: pl.canais >= (pl.p === 'twitch' ? 2 : 4), on: { click: () => fazer(window.launcher.lives.canais(c.id, pl.p, 1)) } }),
   ]);
   const slots = pl.slots.map((s) => {
     const login = pl.entrando && s.i === 0;

@@ -111,7 +111,9 @@ function desenharTopo(estado) {
   const drops = soma((c) => c.valorDropsEmGemas);
   $('n-drops').textContent = drops ? `≈ ${fmt(Math.round(drops))} Gemas` : '—';
   const s = estado.sistema;
-  $('sistema').textContent = s ? `CPU ${s.cpu}% · RAM ${String(s.ramGb).replace('.', ',')} GB` : '';
+  const vir = (n) => String(n).replace('.', ',');
+  $('sistema').textContent = s ? `CPU ${s.cpu}% · RAM ${vir(s.ramGb)} GB${s.livesGb ? ` (lives ${vir(s.livesGb)})` : ''}` : '';
+  $('sistema').title = s && s.pcGb ? `O StonksHUB usa ${s.ramPct}% dos ${vir(s.pcGb)} GB de RAM do PC; o PC inteiro está em ${s.pcPct}%.` : '';
   const a = estado.atividade && estado.atividade[0];
   $('atividade').textContent = a ? `${new Date(a.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${a.nomeConta ? a.nomeConta + ': ' : ''}${a.titulo}` : '';
   desenharEvento();
