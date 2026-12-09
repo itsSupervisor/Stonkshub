@@ -204,7 +204,11 @@ export function iniciarPainel({ config, pastaDados, pastaPublica, estadoGeral, e
   });
 
   // Notificações no celular (Web Push).
-  app.get('/api/push/chave', (req, res) => res.json({ chave: push ? push.chavePublica : null, ...(push ? push.resumo() : {}) }));
+  // viaHub: este PC (0.1.2+) manda os avisos pelo hub; o painel só troca o celular para o hub quando o PC confirma.
+  app.get('/api/push/chave', (req, res) => {
+    const h = push && push.hub ? push.hub() : null;
+    res.json({ chave: push ? push.chavePublica : null, viaHub: !!(h && h.dados), ...(push ? push.resumo() : {}) });
+  });
   app.post('/api/push/inscrever', (req, res) => {
     try {
       push.inscrever(req.body && req.body.inscricao, req.headers['user-agent'] && /iphone|ipad/i.test(req.headers['user-agent']) ? 'iPhone' : /android/i.test(req.headers['user-agent'] || '') ? 'Android' : 'computador');

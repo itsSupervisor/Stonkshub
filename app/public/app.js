@@ -81,12 +81,14 @@
 
   // Pelo hub, o aparelho se inscreve uma vez na conta e recebe os avisos de todos os PCs (cada PC cifra o aviso
   // para este aparelho; o hub só repassa). No painel local, a inscrição fica no próprio PC.
+  // Só vai pelo hub quando o PC também sabe mandar por ele (launcher 0.1.2+); senão fica direto no PC, como antes.
   async function chavePush() {
-    if ((await Stonks.detectar()) === 'hub') {
-      const k = await Stonks.hub('/h/push/chave');
-      if (k.chave) return { ...k, hub: true };
+    const doPc = await chamar('/api/push/chave');
+    if (doPc.viaHub && (await Stonks.detectar()) === 'hub') {
+      const k = await Stonks.hub('/h/push/chave').catch(() => null);
+      if (k && k.chave) return { ...k, hub: true };
     }
-    return { ...(await chamar('/api/push/chave')), hub: false };
+    return { ...doPc, hub: false };
   }
 
   // Se a chave mudou (PC reinstalado, ou a troca do PC para o hub), a inscrição antiga não serve mais: refaz.
