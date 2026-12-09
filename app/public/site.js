@@ -67,7 +67,7 @@
         b.href = w.url;
         b.removeAttribute('aria-disabled');
       }
-      $('s-baixar-nota').textContent = `Versão ${w.versao || ''} · ${SISTEMAS[meu].detalhe} · grátis · código aberto (AGPL-3.0).`.replace('Versão  · ', '');
+      $('s-baixar-nota').textContent = `${SISTEMAS[meu].detalhe}.`;
     })
     .catch(() => {});
 
