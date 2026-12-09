@@ -16,6 +16,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "express": "^5.3.0",
     "qrcode": "^1.5.4",
     "web-push": "^3.6.7"
@@ -105,7 +106,15 @@
     },
     "dmg": {
       "title": "StonksHUB ${version}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "itsSupervisor",
+        "repo": "Stonkshub",
+        "releaseType": "release"
+      }
+    ]
   },
   "homepage": "https://stonkshub.com.br",
   "author": "StonksHUB",

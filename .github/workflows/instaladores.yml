@@ -2,6 +2,7 @@
 #   Windows (.exe), Linux (.AppImage) e macOS (.dmg/.zip, Apple Silicon e Intel).
 # Rodar à mão (aba Actions → Instaladores → Run workflow) só gera os arquivos para baixar e testar.
 # Uma tag vX.Y.Z cria um rascunho de Release com os três: confira e publique à mão.
+# Os latest*.yml e .blockmap são o que o launcher instalado lê para se atualizar sozinho (Windows e Linux).
 name: Instaladores
 
 on:
@@ -20,15 +21,22 @@ jobs:
         include:
           - os: windows-latest
             script: instalador
-            arquivos: app/dist/*.exe
+            arquivos: |
+              app/dist/*.exe
+              app/dist/*.exe.blockmap
+              app/dist/latest.yml
           - os: ubuntu-latest
             script: instalador:linux
-            arquivos: app/dist/*.AppImage
+            arquivos: |
+              app/dist/*.AppImage
+              app/dist/latest-linux.yml
           - os: macos-latest
             script: instalador:mac
             arquivos: |
               app/dist/*.dmg
               app/dist/*.zip
+              app/dist/*.blockmap
+              app/dist/latest-mac.yml
     runs-on: ${{ matrix.os }}
     defaults:
       run:

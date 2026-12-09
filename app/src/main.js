@@ -22,6 +22,9 @@ import QRCode from 'qrcode';
 import { Hub, validarHub, novoSegredoInterno } from './hub.js';
 import { Log, validarMonitor, iniciarMonitor, configurarInicioAutomatico, validarTunel, Tunel } from './operacao.js';
 import { vigiarVersao } from './versao.js';
+import { iniciarAtualizador, podeAtualizarSozinho } from './atualizador.js';
+import atualizacoes from 'electron-updater';
+const { autoUpdater } = atualizacoes;
 let tunel = null;
 let extensoes = null; // catálogo de extensões (baixadas da Chrome Web Store em dados/extensoes)
 let hub = null;
@@ -738,7 +741,19 @@ async function principal() {
   }
   iniciarMonitor(monitor, { contasJogando: () => contas.filter((c) => c.estado() === 'jogando').length, registrar: (m) => log.escrever('AVISO', m) });
   avisar(null, 'Launcher iniciado', contas.length === 1 ? '1 conta aberta.' : `${contas.length} contas abertas.`);
-  // Versão nova no site: só avisa (no launcher, no Windows e no celular). Nada é baixado sozinho.
+  // Windows e Linux (AppImage): atualiza sozinho pela Release do GitHub e instala às 5h (ou ao fechar).
+  if (podeAtualizarSozinho({ empacotado: app.isPackaged, plataforma: process.platform, appImage: process.env.APPIMAGE })) {
+    iniciarAtualizador({
+      autoUpdater,
+      registrar: (m) => log.escrever('AVISO', m),
+      // Não reinicia no meio de uma subida de torre: espera e tenta de novo.
+      podeReiniciar: () => !contas.some((c) => c.naTorre),
+      antesDeReiniciar: () => { saindo = true; },
+      avisar: (v) => avisar(null, 'Atualização baixada', `A versão ${v} já está no PC. O launcher reinicia sozinho às 5h para instalar (ou instala quando você fechar). As contas voltam sozinhas.`, { notificar: true }),
+    });
+    return;
+  }
+  // Mac (e quem roda do código): versão nova no site só gera aviso. Nada é baixado sozinho.
   vigiarVersao({
     atual: app.getVersion(),
     plataforma: process.platform,
