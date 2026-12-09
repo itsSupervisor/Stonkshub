@@ -53,3 +53,13 @@ node scripts/gerar-pix.mjs <chave> [nome] [cidade]
 Isso cria `public/apoio/pix.json` (Pix copia e cola, sem valor fixo) e `public/apoio/pix.svg` (QR). Leia o QR com o app do
 seu banco para conferir e publique (`cd ../hub` e `npx wrangler deploy`). Enquanto esses arquivos não existem, a parte
 "Apoie o dev" fica escondida. A chave Pix é pública por natureza: é o que se mostra para receber.
+
+### Link do Nubank e como anunciar
+
+`public/apoio/pix.json` também guarda:
+
+- `link`: o link de cobrança do Nubank (`https://nubank.com.br/cobrar/...`). Vira o botão "Pagar pelo link do Nubank".
+- `anuncio.discord`: o convite do Discord (`https://discord.gg/...` ou `https://discord.com/invite/...`). Vira o botão "Abrir o Discord" no passo a passo "Anuncie o seu Pokémon".
+- `anuncio.preco`: o valor do anúncio, por exemplo `"R$ 10 por semana"`. Aparece no primeiro passo.
+
+Campos vazios ficam escondidos. A pessoa paga, manda o comprovante, a ficha e a imagem no Discord, e o dono entra o anúncio com `scripts/novo-anuncio.mjs`.

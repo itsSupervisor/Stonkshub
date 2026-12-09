@@ -255,3 +255,11 @@ code.chave { user-select: all; word-break: break-all; }
 @media (min-width: 900px) {
   .faixa-app, #tela-painel:not([hidden]) ~ .faixa-app { left: auto; right: 20px; bottom: 20px; margin: 0; }
 }
+
+/* como anunciar (dentro do Apoie o dev) */
+.apoio-anunciar { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.apoio-anunciar h3 { margin: 0 0 8px; font: 600 15px/20px var(--font-display); }
+.apoio-anunciar ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); font-size: 13px; line-height: 19px; }
+.apoio-anunciar li + li { margin-top: 4px; }
+.vitrine-rotulo { display: flex; justify-content: space-between; align-items: baseline; }
+.vitrine-anunciar { color: var(--accent-text); text-decoration: none; letter-spacing: 0; text-transform: none; font-weight: 500; }

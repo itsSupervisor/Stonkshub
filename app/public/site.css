@@ -500,3 +500,8 @@ img.s-ext-ic { padding: 0; object-fit: cover; background: #fff; }
 .s-canais img[src$="canal-axt.webp"] { box-shadow: 0 0 0 2px #e5484d; }
 .s-passos-ia { margin: 4px 0 10px; font-size: 14px; color: var(--ink); } .s-passos-ia b { color: var(--accent); margin-left: 6px; } .s-passos-ia b:first-child { margin-left: 0; }
 .s-dupla:has(> .s-larga) { grid-template-columns: 1fr; } .s-larga { width: 100%; }
+
+.s-anunciar { margin-top: 32px; max-width: 640px; }
+.s-anunciar h3 { margin: 0 0 10px; }
+.s-anunciar ol { margin: 0 0 16px; padding-left: 22px; line-height: 1.55; }
+.s-anunciar li + li { margin-top: 6px; }

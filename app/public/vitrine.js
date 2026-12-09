@@ -103,7 +103,11 @@
     cartoes.forEach((c) => c.setAttribute('role', 'listitem'));
     trilho.append(...cartoes);
     // Propaganda identificada como propaganda.
-    caixa.replaceChildren(el('div', 'vitrine-rotulo', 'Anúncios'), trilho);
+    const rotulo = el('div', 'vitrine-rotulo', 'Anúncios');
+    const anunciar = el('a', 'vitrine-anunciar', 'Anuncie o seu');
+    anunciar.href = '#mais/apoio';
+    rotulo.append(anunciar);
+    caixa.replaceChildren(rotulo, trilho);
     caixa.hidden = false;
 
     let quadro = 0;

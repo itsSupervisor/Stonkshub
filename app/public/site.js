@@ -78,6 +78,12 @@
       if (!pix || typeof pix.copiaECola !== 'string' || !/^000201/.test(pix.copiaECola) || pix.copiaECola.length > 300) return;
       $('s-apoio').hidden = false;
       $('s-pix-qr').src = '/apoio/pix.svg';
+    const LINK_PIX = /^https:\/\/nubank\.com\.br\/cobrar\/[\w/-]{4,120}$/;
+    const DISCORD = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]{2,40}$/;
+    if (LINK_PIX.test(String(pix.link || ''))) Object.assign(document.getElementById('s-pix-link'), { href: pix.link, hidden: false });
+    const an = pix.anuncio || {};
+    if (DISCORD.test(String(an.discord || ''))) Object.assign(document.getElementById('s-discord'), { href: an.discord, hidden: false });
+    if (typeof an.preco === 'string' && an.preco.trim()) document.getElementById('s-preco').textContent = ` (${an.preco.trim().slice(0, 40)})`;
       $('s-pix-copiar').addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(pix.copiaECola);
