@@ -1,0 +1,31 @@
+/* Base de todas as janelas do launcher (principal, Skins, Ajustes). Visual Ônix e champanhe (pasta design/).
+   As cores vêm da skin em uso (skin-aplicar.js troca estas variáveis); o resto é derivado delas. */
+@font-face { font-family: "Onest"; font-weight: 400; font-display: swap; src: url("../../public/fontes/onest-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Onest"; font-weight: 500; font-display: swap; src: url("../../public/fontes/onest-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Onest"; font-weight: 600; font-display: swap; src: url("../../public/fontes/onest-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Onest"; font-weight: 700; font-display: swap; src: url("../../public/fontes/onest-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Unbounded"; font-weight: 300; font-display: swap; src: url("../../public/fontes/unbounded-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Unbounded"; font-weight: 400; font-display: swap; src: url("../../public/fontes/unbounded-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+  /* skin (padrão: Ônix) */
+  --fundo: #0c0b0a; --barra: #0c0b0a; --cartao: #161412; --borda: #2b2723; --texto: #f3eee6; --fraco: #a39a8c;
+  --verde: #6fcf97; --amarelo: #f0a04a; --vermelho: #f0776c; --roxo: #c2a063; --azul: #c2a063;
+  /* derivados */
+  --cartao-2: color-mix(in srgb, var(--cartao) 90%, var(--texto));
+  --destaque: var(--roxo);
+  --destaque-a: color-mix(in srgb, var(--roxo) 62%, #ffffff);
+  --degrade: linear-gradient(135deg, var(--destaque-a), var(--roxo));
+  --sobre-destaque: #1a1408;
+  --destaque-texto: color-mix(in srgb, var(--roxo) 78%, var(--texto));
+  --jogo: color-mix(in srgb, var(--fundo) 55%, #000000);
+  --brilho: inset 0 1px 0 rgba(255, 255, 255, .4);
+  --sombra: 0 18px 40px -18px rgba(0, 0, 0, .7);
+  --font-display: "Unbounded", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); font: 13px/1.35 var(--font-text); overflow: hidden; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 4px; }

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0b0a">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StonksHUB">
+<title>StonksHUB</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icones/favicon-32.png" sizes="32x32">
+<link rel="icon" href="/icones/logo-simples.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/painel.css">
+<script>
+  // Tema escolhido no app (claro, escuro ou seguir o sistema) antes de pintar a tela.
+  try { const t = localStorage.getItem('tema'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<section id="tela-login" hidden>
+  <form id="form-login" class="card">
+    <img class="logo-grande" src="/icones/logo.svg" alt="" width="72" height="72">
+    <h1 class="marca">Stonks<b>Hub</b></h1>
+    <label>Senha do painel <input type="password" id="senha" autocomplete="current-password" required></label>
+    <button type="submit" class="btn pri">Entrar</button>
+    <p id="erro-login" class="erro"></p>
+  </form>
+</section>
+
+<section id="tela-entrar" class="tela-centro" hidden>
+  <form id="form-email" class="card cartao-login" novalidate>
+    <img class="logo-grande" src="/icones/logo.svg" alt="" width="72" height="72">
+    <h1 class="marca">Stonks<b>Hub</b></h1>
+    <div id="etapa-email">
+      <label>Seu e-mail <input type="email" id="email" autocomplete="email" inputmode="email" required></label>
+      <button type="submit" class="btn pri">Receber código</button>
+      <p class="muted">Sem senha: enviamos um código de 6 dígitos para o seu e-mail. Primeira vez? A conta é criada aqui mesmo.</p>
+    </div>
+    <div id="etapa-codigo" hidden>
+      <p>Enviamos um código para <b id="email-enviado"></b>. Confira também a caixa de spam.</p>
+      <label>Código do e-mail <input id="codigo-email" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <button type="submit" class="btn pri">Entrar</button>
+      <div class="botoes"><button type="button" class="btn" id="reenviar">Reenviar código</button><button type="button" class="btn" id="trocar-email">Outro e-mail</button></div>
+    </div>
+    <div id="etapa-2fa" hidden>
+      <p>Sua conta tem 2 fatores.</p>
+      <label>Código do app autenticador <input id="codigo-2fa" inputmode="numeric" autocomplete="one-time-code" maxlength="9"></label>
+      <button type="submit" class="btn pri">Confirmar</button>
+      <p class="muted">Sem o celular? Use um dos códigos de recuperação (formato abcd-efgh). Cada um vale uma vez.</p>
+    </div>
+    <p id="erro-entrar" class="erro" role="alert"></p>
+  </form>
+</section>
+
+<section id="tela-ios" class="tela-centro" hidden>
+  <div class="card cartao-login">
+    <h1 class="marca">Quase <b>lá</b></h1>
+    <p class="muted">No iPhone, a câmera abre o link no Safari, que é separado do app da Tela de Início. Se você usa o <b>app StonksHUB</b> na Tela de Início, copie o link e cole lá em <b>Vincular → Cole o link</b>.</p>
+    <button type="button" class="btn pri" id="ios-copiar">Copiar link para o app</button>
+    <p class="muted" id="ios-ok" aria-live="polite"></p>
+    <button type="button" class="btn" id="ios-aqui">Usar aqui no Safari mesmo</button>
+  </div>
+</section>
+
+<section id="tela-vincular" class="tela-centro" hidden>
+  <div class="card cartao-login">
+    <h1 class="marca">Vincular um <b>PC</b></h1>
+    <ol class="passos">
+      <li>No PC com o launcher, clique em <b>Celular</b> na barra de cima.</li>
+      <li>Toque em <b>Gerar código</b> e digite o código no launcher.</li>
+      <li>Escaneie com a câmera deste aparelho o QR que aparece no launcher.</li>
+    </ol>
+    <button type="button" class="btn pri" id="gerar-codigo">Gerar código</button>
+    <p class="codigo-grande" id="codigo-vinculo" aria-live="polite"></p>
+    <p class="muted" id="vinculo-estado"></p>
+    <details id="vincular-colar">
+      <summary>O QR abriu em outro app ou navegador? Cole o link</summary>
+      <input id="colar-link" autocomplete="off" spellcheck="false" placeholder="https://stonkshub.com.br/app/#vincular=…">
+      <button type="button" class="btn" id="usar-link">Usar este link</button>
+    </details>
+    <p id="erro-vincular" class="erro" role="alert"></p>
+    <div class="botoes"><button type="button" class="btn" id="vincular-voltar" hidden>Voltar ao painel</button><button type="button" class="btn" id="sair-vincular">Sair da conta</button></div>
+  </div>
+</section>
+
+<section id="tela-painel" hidden>
+  <header class="ph">
+    <a class="brand" href="#inicio" aria-label="StonksHUB, ir para o início"><img src="/icones/logo-simples.svg" alt="" width="28" height="28"></a>
+    <nav class="tabs-topo" aria-label="Seções">
+      <a href="#inicio" data-aba="inicio">Início</a>
+      <a href="#contas" data-aba="contas">Contas</a>
+      <a href="#avisos" data-aba="avisos">Avisos</a>
+      <a href="#mais" data-aba="mais">Mais</a>
+    </nav>
+    <span class="sys" id="sys">carregando…</span>
+  </header>
+
+  <main>
+    <section class="vista" id="v-inicio">
+      <div class="vitrine" id="vitrine" aria-label="Pokémon em destaque" hidden></div>
+      <div class="muted rot">Drops de hoje</div>
+      <div class="hero" id="hero-drops">—</div>
+      <div class="muted" id="hero-ritmo"></div>
+      <div id="evento"></div>
+      <div id="decisoes"></div>
+      <h2>Contas</h2>
+      <div id="lista-contas"></div>
+      <h2>Últimos avisos</h2>
+      <div id="avisos-curtos"></div>
+      <a class="apoio-rodape" href="#mais/apoio" data-apoio hidden>💛 Gostou? Apoie o dev</a>
+    </section>
+
+    <section class="vista" id="v-contas">
+      <h2 class="primeiro">Contas</h2>
+      <div id="contas" class="grade"></div>
+    </section>
+
+    <section class="vista" id="v-avisos">
+      <h2 class="primeiro">Avisos</h2>
+      <div id="avisos"></div>
+    </section>
+
+    <section class="vista" id="v-decisao">
+      <a class="back" href="#inicio">‹ Voltar</a>
+      <div id="decisao"></div>
+    </section>
+
+    <section class="vista" id="v-mais">
+      <nav class="sub" aria-label="Ajustes">
+        <a href="#mais/notificacoes" data-parte="notificacoes">Notificações</a>
+        <a href="#mais/automacao" data-parte="automacao">Automação</a>
+        <a href="#mais/lives" data-parte="lives">Lives</a>
+        <a href="#mais/torre" data-parte="torre">Torre</a>
+        <a href="#mais/mercado" data-parte="mercado">Mercado</a>
+        <a href="#mais/extensoes" data-parte="extensoes">Extensões</a>
+        <a href="#mais/conta" data-parte="conta" data-so-hub>Conta</a>
+        <a href="#mais/app" data-parte="app">Tema e app</a>
+        <a href="#mais/apoio" data-parte="apoio" data-apoio hidden>💛 Apoie o dev</a>
+      </nav>
+
+      <section class="parte" id="p-notificacoes">
+        <h2>Notificações neste aparelho</h2>
+        <p class="muted">Avisos de conta caída, parada, login, Termos e "aberta em outro lugar" chegam aqui. No Android, a notificação traz os botões "Voltar ao launcher" e "Deixar onde está". No iPhone (iOS 16.4 ou mais novo), primeiro adicione o app à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá.</p>
+        <div class="card">
+          <div class="linha" id="push-estado">verificando…</div>
+          <div class="botoes">
+            <button type="button" class="btn pri" id="push-ligar">Ativar neste aparelho</button>
+            <button type="button" class="btn" id="push-testar">Enviar um teste</button>
+            <button type="button" class="btn" id="push-desligar">Desativar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="parte" id="p-automacao">
+        <h2>Automação: upar, farmar, ouro ou shiny</h2>
+        <p class="muted">Por conta: quando upar (bônus de XP), quando caçar shiny (bônus de shiny) e quantas horas por dia para cada objetivo. A melhor hunt vem da /hunt.</p>
+        <div id="automacoes" class="grade"></div>
+      </section>
+
+      <section class="parte" id="p-torre">
+        <h2>Torre Eterna</h2>
+        <p class="muted">Por conta: subir a torre sozinha uma vez por dia, depois da virada das 18:00, até o andar escolhido. Gasta os Boss Tokens da conta (1 a cada 10 andares; 10 para a torre inteira).</p>
+        <div id="torres" class="grade"></div>
+      </section>
+
+      <section class="parte" id="p-lives">
+        <section id="secao-lives" hidden>
+          <h2>Lives da Twitch e da Kick</h2>
+          <p class="muted">Por conta: assistir aos canais oficiais, acumular pontos e resgatar bônus de Shiny, Captura ou XP.</p>
+          <div id="lives" class="grade"></div>
+        </section>
+      </section>
+
+      <section class="parte" id="p-mercado">
+        <section id="secao-sniper" hidden>
+          <h2>Mercado: Sniper (Rotom) e Radar</h2>
+          <p class="muted">Por conta: orçamento do dia, regras de compra por item, Pokémon pelo veredito do Radar e reposição. Cada compra vira aviso.</p>
+          <div id="sniper" class="grade"></div>
+        </section>
+      </section>
+
+      <section class="parte" id="p-extensoes">
+        <h2>Extensões</h2>
+        <p class="muted">As extensões que o StonksHUB usa, direto da Chrome Web Store (o pacote oficial de cada autor). No PC, o launcher baixa, confere a assinatura do autor e usa nas contas; no Chrome, instale pela loja.</p>
+        <div class="botoes"><button type="button" class="btn pri" id="extensoes-todas" hidden>Baixar ou atualizar todas no PC</button><span class="muted" id="extensoes-aviso" aria-live="polite"></span></div>
+        <div id="extensoes" class="grade" style="margin-top:14px"></div>
+      </section>
+
+      <section class="parte" id="p-conta" data-so-hub>
+        <h2>Sua conta</h2>
+        <p class="muted" id="conta-email"></p>
+        <h2>PCs</h2>
+        <p class="muted">Cada PC roda o launcher com as contas dele. Só os aparelhos com a chave do PC (o QR do launcher) leem os dados.</p>
+        <div id="conta-pcs" class="lista-conta"></div>
+        <div class="botoes"><button type="button" class="btn" id="vincular-outro">Vincular outro PC</button></div>
+        <h2>2 fatores</h2>
+        <div id="conta-2fa"></div>
+        <h2>Aparelhos conectados</h2>
+        <p class="muted">Os aparelhos ficam salvos por 30 dias desde o último uso. Remova os que você não reconhecer.</p>
+        <div id="conta-aparelhos" class="lista-conta"></div>
+        <h2>Apagar a conta</h2>
+        <p class="muted">Apaga do hub o seu e-mail, os aparelhos conectados, os PCs vinculados e o 2 fatores. Não dá para desfazer. O launcher no PC continua funcionando sozinho, só que sem o celular, até você criar outra conta. <a href="/privacidade.html">Privacidade</a></p>
+        <form id="form-apagar-conta" class="botoes"><input id="apagar-email" type="email" placeholder="digite o seu e-mail para confirmar" autocomplete="off" required><button class="btn danger">Apagar a conta</button></form>
+        <p class="erro" id="erro-apagar"></p>
+      </section>
+
+      <section class="parte" id="p-apoio">
+        <h2>Apoie o dev</h2>
+        <p class="muted">O StonksHUB é de graça e o código é aberto. Se ele ajuda você, um Pix de qualquer valor mantém o hub no ar. É opcional: nada muda para quem não apoia.</p>
+        <div class="apoio-pix">
+          <img id="apoio-qr" alt="QR Code do Pix" width="200" height="200">
+          <button type="button" class="btn principal" id="apoio-copiar">Copiar o código Pix Copia e Cola</button>
+          <span class="muted" id="apoio-ok" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="parte" id="p-app">
+        <h2>Tema</h2>
+        <div class="botoes" id="temas">
+          <button type="button" class="btn" data-tema="auto">Seguir o sistema</button>
+          <button type="button" class="btn" data-tema="dark">Escuro</button>
+          <button type="button" class="btn" data-tema="light">Claro</button>
+        </div>
+        <h2>Instalar no celular</h2>
+        <p class="muted">Android: menu do Chrome → "Instalar app". iPhone: Safari → Compartilhar → "Adicionar à Tela de Início".</p>
+        <button type="button" class="btn" id="instalar" hidden>Instalar o app</button>
+        <h2>Sessão</h2>
+        <button type="button" class="btn danger" id="sair">Sair deste aparelho</button>
+      </section>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Seções">
+    <a href="#inicio" data-aba="inicio">Início</a>
+    <a href="#contas" data-aba="contas">Contas</a>
+    <a href="#avisos" data-aba="avisos">Avisos</a>
+    <a href="#mais" data-aba="mais">Mais</a>
+  </nav>
+</section>
+<script src="/cripto.js"></script>
+<script src="/transporte.js"></script>
+<script src="/painel.js"></script>
+<script src="/radar.js"></script>
+<script src="/sniper.js"></script>
+<script src="/lives.js"></script>
+<script src="/torre.js"></script>
+<script src="/app.js"></script>
+<script src="/conta.js"></script>
+<script src="/vitrine.js"></script>
+<script src="/apoio.js"></script>
+<script src="/extensoes.js"></script>
+</body>
+</html>

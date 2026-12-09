@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>StonksHUB · Ajustes</title>
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="ajustes.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body class="pagina-ajustes">
+<main>
+  <h1>Ajustes</h1>
+  <p id="aviso" class="aviso" aria-live="polite"></p>
+  <div class="colunas">
+    <section class="grupo">
+      <h2>No fundo</h2>
+      <div class="opcao">
+        <div><b>Continuar rodando ao fechar</b><span>O X só esconde a janela. As contas seguem jogando; para abrir ou sair, use o ícone perto do relógio.</span></div>
+        <label class="chave"><input type="checkbox" data-a="rodarNoFundo"><i></i></label>
+      </div>
+      <div class="opcao">
+        <div><b>Não deixar o computador dormir</b><span>Enquanto houver conta aberta, o PC não entra em repouso. A tela ainda pode se apagar.</span></div>
+        <label class="chave"><input type="checkbox" data-a="naoDormir"><i></i></label>
+      </div>
+      <div class="opcao">
+        <div><b>Iniciar com o sistema</b><span>Ao ligar o PC, o launcher abre sozinho e as contas voltam a jogar.</span></div>
+        <label class="chave"><input type="checkbox" data-a="iniciarComSistema"><i></i></label>
+      </div>
+      <div class="opcao sub" id="linha-minimizado">
+        <div><b>Abrir já escondido</b><span>Abre direto no ícone perto do relógio (ou minimizado, se "continuar rodando" estiver desligado).</span></div>
+        <label class="chave"><input type="checkbox" data-a="iniciarMinimizado"><i></i></label>
+      </div>
+    </section>
+    <section class="grupo">
+      <h2>Desempenho</h2>
+      <div class="opcao">
+        <div><b>Quadros por segundo nos jogos</b><span>Menos quadros deixam o PC mais leve. O jogo e a hunt continuam iguais; só a tela desenha menos vezes.</span></div>
+        <div class="segmentos" id="fps" role="group" aria-label="Quadros por segundo"></div>
+      </div>
+      <div class="opcao">
+        <div><b>Economia fora da tela</b><span>Com o launcher minimizado ou escondido por 2 min, as contas desenham só 2 quadros por segundo. Volta ao normal quando você abre a janela.</span></div>
+        <label class="chave"><input type="checkbox" data-a="economia"><i></i></label>
+      </div>
+      <div class="opcao">
+        <div><b>Recarregar as contas sozinho</b><span>De tempos em tempos, uma por vez, para o jogo não ficar pesado. Pula a conta em foco e aquela em que você mexeu nos últimos 10 min.</span></div>
+        <select id="recarga" aria-label="Recarregar as contas sozinho"></select>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="skin-aplicar.js"></script>
+<script src="ajustes.js"></script>
+</body>
+</html>

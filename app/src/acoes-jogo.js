@@ -1,0 +1,407 @@
+// Ações que o launcher faz no jogo PELA INTERFACE, como um jogador: clica nos mesmos botões.
+// Nenhuma chamada direta às APIs do jogo.
+//
+// Caminho para trocar de hunt (observado em 08/12/2026, v1.528.12):
+//   button[data-modal="mapa"] → button.mapa-reg-bt[data-regiao=R] → button.mapa-modo-bt[data-modo="lista"]
+//   → (Outland) select#f-outland → button.ml-linha[data-slug=S] ("CAÇAR ▸"; a atual tem a classe "on")
+//   → #modal-fechar
+
+export async function irParaHunt(alvo) {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const visivel = (el) => !!el && (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null);
+  const aguardar = async (fn, ms = 6000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const v = fn();
+      if (v) return v;
+      await espera(150);
+    }
+    return null;
+  };
+  const fechar = () => {
+    const b = document.querySelector('#modal-fechar');
+    if (visivel(b)) b.click();
+  };
+
+  try {
+    const botaoMapa = document.querySelector('button[data-modal="mapa"]');
+    if (!botaoMapa) return { ok: false, motivo: 'não achei o botão Mapa' };
+    botaoMapa.click();
+
+    const regiao = await aguardar(() => document.querySelector(`button.mapa-reg-bt[data-regiao="${alvo.regiao}"]`));
+    if (!regiao) return fechar(), { ok: false, motivo: `não achei a região ${alvo.regiao}` };
+    if (regiao.classList.contains('mapa-area-travada')) return fechar(), { ok: false, motivo: `região ${alvo.regiao} travada para o nível atual` };
+    regiao.click();
+    await espera(600);
+
+    const lista = await aguardar(() => document.querySelector('button.mapa-modo-bt[data-modo="lista"]'));
+    if (lista && !lista.classList.contains('on')) lista.click();
+
+    let outlandJaEstava = true;
+    if (alvo.regiao === 'outland') {
+      const sel = await aguardar(() => document.querySelector('select#f-outland'));
+      if (!sel) return fechar(), { ok: false, motivo: 'não achei a escolha de Outland' };
+      const opcao = [...sel.options].find((o) => new RegExp(`^\\s*Outland ${alvo.outland}\\s*·`).test(o.textContent));
+      if (!opcao) return fechar(), { ok: false, motivo: `não achei a Outland ${alvo.outland}` };
+      if (opcao.disabled) return fechar(), { ok: false, motivo: `Outland ${alvo.outland} travada para o nível atual` };
+      if (sel.value !== opcao.value) {
+        outlandJaEstava = false;
+        sel.value = opcao.value;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        await espera(800);
+      }
+    }
+
+    // A hunt atual aparece em #eco-onde: "Numel · nível 500" ou "Ancient Pupitar · Outland 3 · nível 150".
+    const naHuntCerta = () => {
+      const t = ((document.querySelector('#eco-onde') || {}).textContent || '').toLowerCase();
+      const partes = t.split('·').map((s) => s.trim());
+      const nome = (partes[0] || '').replace(/\s+/g, '_');
+      const bateNome = alvo.slug === nome || alvo.slug.startsWith(nome + '_');
+      const bateOutland = alvo.regiao !== 'outland' || partes.some((p) => p === `outland ${alvo.outland}`);
+      return !!nome && bateNome && bateOutland;
+    };
+
+    if (outlandJaEstava && naHuntCerta()) {
+      fechar();
+      return { ok: true, jaEstava: true, motivo: 'já estava nessa hunt' };
+    }
+
+    // A lista pode ser redesenhada depois de trocar a região ou a Outland: procura a linha de novo a cada tentativa
+    // e só dá a troca como feita quando a hunt na tela mudar.
+    for (let tentativa = 1; tentativa <= 2; tentativa++) {
+      await espera(500);
+      const linha = await aguardar(() => document.querySelector(`button.ml-linha[data-slug="${alvo.slug}"]`));
+      if (!linha) return fechar(), { ok: false, motivo: `não achei a área ${alvo.slug}` };
+      if (linha.getAttribute('aria-disabled') === 'true') return fechar(), { ok: false, motivo: `a área ${alvo.slug} está travada` };
+      linha.click();
+      if (await aguardar(naHuntCerta, 8000)) {
+        fechar();
+        return { ok: true, jaEstava: false, motivo: `hunt trocada (tentativa ${tentativa})` };
+      }
+      if (!visivel(document.querySelector('#modal-fechar'))) {
+        document.querySelector('button[data-modal="mapa"]').click();
+        await espera(1000);
+      }
+    }
+    fechar();
+    return { ok: false, motivo: 'cliquei na área, mas a hunt não mudou' };
+  } catch (erro) {
+    fechar();
+    return { ok: false, motivo: String((erro && erro.message) || erro) };
+  }
+}
+
+// Lê (sem caçar nada) as áreas de uma região e, na Outland, as opções de 1 a 40. Abre e fecha o mapa.
+export async function listarAreas(regiao) {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const visivel = (el) => !!el && (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null);
+  const aguardar = async (fn, ms = 6000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const v = fn();
+      if (v) return v;
+      await espera(150);
+    }
+    return null;
+  };
+  const fechar = () => {
+    const b = document.querySelector('#modal-fechar');
+    if (visivel(b)) b.click();
+  };
+  try {
+    const botaoMapa = document.querySelector('button[data-modal="mapa"]');
+    if (!botaoMapa) return { ok: false, motivo: 'não achei o botão Mapa' };
+    botaoMapa.click();
+    const bt = await aguardar(() => document.querySelector(`button.mapa-reg-bt[data-regiao="${regiao}"]`));
+    if (!bt) return fechar(), { ok: false, motivo: `não achei a região ${regiao}` };
+    bt.click();
+    await espera(600);
+    const lista = await aguardar(() => document.querySelector('button.mapa-modo-bt[data-modo="lista"]'));
+    if (lista && !lista.classList.contains('on')) lista.click();
+    await aguardar(() => document.querySelector('button.ml-linha'));
+    const areas = [...document.querySelectorAll('button.ml-linha')].map((b) => {
+      const partes = (b.innerText || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const nivel = (partes.find((p) => /^Nv\s/.test(p)) || '').replace(/\D/g, '');
+      return { slug: b.dataset.slug, nome: partes[0] || b.dataset.slug, nivel: nivel ? Number(nivel) : null, atual: b.classList.contains('on') };
+    });
+    const sel = document.querySelector('select#f-outland');
+    const outlands =
+      regiao === 'outland' && sel
+        ? [...sel.options].map((o) => {
+            const t = o.textContent.replace(/\s+/g, ' ').trim();
+            const n = t.match(/^Outland (\d+)/);
+            const nv = t.match(/Nv ([\d.]+)/);
+            return { numero: n ? Number(n[1]) : null, texto: t, nivelMinimo: nv ? Number(nv[1].replace(/\./g, '')) : 0, travada: o.disabled };
+          })
+        : [];
+    fechar();
+    return { ok: true, regiao, areas, outlands };
+  } catch (erro) {
+    fechar();
+    return { ok: false, motivo: String((erro && erro.message) || erro) };
+  }
+}
+
+export function scriptListarAreas(regiao) {
+  if (!/^[a-z]{1,20}$/.test(regiao)) throw new Error('região inválida');
+  return `(${listarAreas.toString()})(${JSON.stringify(regiao)})`;
+}
+
+export function scriptIrParaHunt(alvo) {
+  return `(${irParaHunt.toString()})(${JSON.stringify(alvo)})`;
+}
+
+// O ranking da extensão /hunt (roda na página, no mundo MAIN, onde a extensão expõe window.__pokeidleHunt).
+// Lê só o que a extensão já calcula para o pokémon em campo: nada de chamar o servidor do jogo.
+export async function rankingHunt() {
+  const P = window.__pokeidleHunt;
+  if (!P || !P.calculo || !P.engine || !P.carregarJogo) return { ok: false, motivo: 'a extensão /hunt não está carregada' };
+  if (!P.calculo.pronto()) return { ok: false, motivo: 'a /hunt ainda não leu o pokémon em campo' };
+  try {
+    const jogo = await P.carregarJogo();
+    const pk = P.calculo.pkAtivo();
+    const op = { ...P.calculo.opcoes(), soLiberadas: true };
+    delete op.regiao;
+    const r = P.engine.analisar(pk, P.calculo.contexto(jogo, pk), op);
+    const linhas = r.linhas
+      .filter((l) => l.liberada && !l.inviavel)
+      .map((l) => ({
+        slug: l.slug, nome: l.nome, nivel: l.nivel, regiao: l.regiao,
+        kph: Math.round(l.kph || 0),
+        xpTreinadorH: Math.round(l.xpTreinadorH || 0),
+        xpPokemonH: Math.round(l.xpPokemonH || 0),
+        ouroH: Math.round(l.ouroH || 0),
+        shinyH: l.shinyH || 0,
+      }));
+    const melhor = (lista, campo) => lista.reduce((m, l) => (!m || l[campo] > m[campo] ? l : m), null);
+    return {
+      ok: true,
+      pokemon: { nome: pk.nome, nivel: pk.level },
+      bonusXp: r.bonusXp ? { treinador: r.bonusXp.treinador, pokemon: r.bonusXp.pokemon } : null,
+      melhores: {
+        xpTreinador: melhor(linhas, 'xpTreinadorH'),
+        xpPokemon: melhor(linhas, 'xpPokemonH'),
+        ouro: melhor(linhas, 'ouroH'),
+        outland: melhor(linhas.filter((l) => l.regiao === 'outland'), 'kph'),
+        // Na Outland não rola shiny.
+        shiny: melhor(linhas.filter((l) => l.regiao !== 'outland' && l.shinyH > 0), 'shinyH'),
+      },
+      total: linhas.length,
+    };
+  } catch (erro) {
+    return { ok: false, motivo: `a /hunt falhou: ${String((erro && erro.message) || erro).slice(0, 200)}` };
+  }
+}
+
+export function scriptRankingHunt() {
+  return `(${rankingHunt.toString()})()`;
+}
+
+// Os bônus ativos agora (shiny, captura, XP de live) e o estado da Twitch e da Kick, lidos do estado do jogo que a /hunt
+// já guarda (window.__pokeidleHunt.calculo.eu()). Nada de chamar o servidor.
+export async function bonusJogo() {
+  const P = window.__pokeidleHunt;
+  const eu = P && P.calculo && P.calculo.eu && P.calculo.eu();
+  if (!eu) return { ok: false, motivo: 'a /hunt ainda não leu o estado do jogo' };
+  const agora = Date.now();
+  let tipos = [];
+  try {
+    const jogo = await P.carregarJogo();
+    const pk = P.calculo.pkAtivo();
+    tipos = (pk && P.calculo.contexto(jogo, pk).consts.tiposBoost) || [];
+  } catch (e) { /* sem o multiplicador da loja, vale 2 (o do jogo em 12/2026) */ }
+  const multLoja = (chave) => Number((tipos.find((b) => b.chave === chave) || {}).mult) || 2;
+  const fontes = { shiny: [], captura: [], xp: [] };
+  const lojaAte = (eu.loja && eu.loja.boosts) || {};
+  if (agora < (lojaAte.shiny || 0)) fontes.shiny.push({ nome: 'Shiny Boost (loja)', mult: multLoja('shiny'), ate: lojaAte.shiny });
+  if (agora < (lojaAte.captura || 0)) fontes.captura.push({ nome: 'Capture Boost (loja)', mult: multLoja('captura'), ate: lojaAte.captura });
+  const lives = {};
+  for (const [chave, nome] of [['twitch', 'Twitch'], ['kick', 'Kick']]) {
+    const l = eu[chave];
+    if (!l) continue;
+    const pct = Number(l.pct) || 0;
+    for (const tipo of ['shiny', 'captura', 'xp']) {
+      const ate = Number(l.bonus && l.bonus[tipo]) || 0;
+      if (agora < ate && pct > 0) fontes[tipo].push({ nome, mult: 1 + pct / 100, ate });
+    }
+    lives[chave] = {
+      vinculado: !!l.vinculado,
+      login: l.login || null,
+      pct,
+      minutos: Number(l.minutos) || 60,
+      recompensas: (l.recompensas || []).map((r) => ({ tipo: r.tipo, titulo: r.titulo, custo: Number(r.custo) || 0 })),
+      pacotes: (l.pacotes || []).map(Number).filter(Boolean),
+      bonusAte: { shiny: Number(l.bonus && l.bonus.shiny) || 0, captura: Number(l.bonus && l.bonus.captura) || 0, xp: Number(l.bonus && l.bonus.xp) || 0 },
+      aoVivo: (l.oficiais || []).filter((o) => o.aoVivo && o.ativo !== false).map((o) => ({ canal: String(o.login || o.slug || ''), nome: o.nome, espectadores: Number(o.espectadores) || 0 })),
+      oficiais: (l.oficiais || []).filter((o) => o.ativo !== false).map((o) => String(o.login || o.slug || '')),
+    };
+  }
+  const resumo = (lista) => ({
+    mult: lista.reduce((m, f) => m * f.mult, 1),
+    restaMin: lista.length ? Math.max(...lista.map((f) => f.ate - agora)) / 60000 : 0,
+    fontes: lista,
+  });
+  return { ok: true, agora, shiny: resumo(fontes.shiny), captura: resumo(fontes.captura), xpLives: resumo(fontes.xp), lives };
+}
+
+export function scriptBonusJogo() {
+  return `(${bonusJogo.toString()})()`;
+}
+
+// ---------- Torre Eterna ----------
+// Caminho (lido do cliente do jogo, v1.537.4): #ir-centro (ou #eco-ir-centro no modo economia) → button[data-modal="torre"]
+//   → #trr-janela: .trr-j-estado.<livre|usada|curso|fechada|carregando> · button[data-trr-alvo=N] (classe "sem" = faltam
+//   tokens) · #trr-entrar → caixa de confirmação do próprio jogo: #confirmar-sim ("Subir (×custo)").
+// Antes de subir, guarda a hunt atual (região e área marcadas no mapa) para voltar a ela quando a torre acabar.
+export async function subirTorre(alvo) {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const visivel = (el) => !!el && !el.classList.contains('hidden') && (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null);
+  const aguardar = async (fn, ms = 8000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const v = fn();
+      if (v) return v;
+      await espera(200);
+    }
+    return null;
+  };
+  const fechar = () => {
+    const b = document.querySelector('#modal-fechar');
+    if (visivel(b)) b.click();
+  };
+  const estadoJanela = () => {
+    const e = document.querySelector('#trr-janela .trr-j-estado');
+    if (!e) return null;
+    return ['curso', 'usada', 'fechada', 'carregando', 'livre'].find((id) => e.classList.contains(id)) || 'livre';
+  };
+  const pedeCentro = () => [...document.querySelectorAll('#trr-janela .trr-j-detalhe')].some((p) => /centro pok/i.test(p.textContent || ''));
+  const abrirTorre = async () => {
+    const menu = document.querySelector('button[data-modal="torre"]');
+    if (!menu || menu.classList.contains('hidden')) return 'fechada';
+    const antes = document.querySelector('#trr-janela');
+    if (antes) antes.remove(); // nada de ler a janela da vez anterior
+    menu.click();
+    const ok = await aguardar(() => document.querySelector('#trr-entrar') && estadoJanela() !== 'carregando' && estadoJanela());
+    return ok ? null : 'a janela da Torre não abriu';
+  };
+  const irAoCentro = async () => {
+    const bt = [document.querySelector('#ir-centro'), document.querySelector('#eco-ir-centro')].find(visivel);
+    if (!bt) return false;
+    await aguardar(() => !bt.disabled, 20000);
+    if (bt.disabled) return false;
+    bt.click();
+    await espera(2500);
+    return true;
+  };
+
+  try {
+    if (!Number.isInteger(alvo)) return { ok: false, motivo: 'andar inválido' };
+    const P = window.__pokeidleHunt;
+    const eu = P && P.calculo && P.calculo.eu && P.calculo.eu();
+    if (eu && eu.torre) return { ok: false, motivo: 'curso' };
+
+    // 1) a hunt atual, para voltar depois
+    let voltar = null;
+    const botaoMapa = document.querySelector('button[data-modal="mapa"]');
+    if (botaoMapa) {
+      botaoMapa.click();
+      const lista = await aguardar(() => document.querySelector('button.mapa-modo-bt[data-modo="lista"]'), 6000);
+      if (lista && !lista.classList.contains('on')) lista.click();
+      const linha = await aguardar(() => document.querySelector('button.ml-linha.on'), 4000);
+      const reg = document.querySelector('button.mapa-reg-bt.on, button.mapa-reg-bt[aria-pressed="true"], button.mapa-reg-bt[aria-current="true"]');
+      if (linha && reg) {
+        voltar = { regiao: reg.dataset.regiao, slug: linha.dataset.slug, outland: null, nome: ((linha.innerText || '').split('\n')[0] || '').trim().slice(0, 40) };
+        if (voltar.regiao === 'outland') {
+          const sel = document.querySelector('select#f-outland');
+          const op = sel && sel.options[sel.selectedIndex];
+          const n = op && op.textContent.match(/Outland (\d+)/);
+          voltar.outland = n ? Number(n[1]) : null;
+        }
+      }
+      fechar();
+      await espera(500);
+    }
+
+    // 2) a janela da Torre (a entrada é pelo Centro Pokemon)
+    let erro = await abrirTorre();
+    if (erro) return fechar(), { ok: false, motivo: erro, voltar };
+    if (pedeCentro()) {
+      fechar();
+      await espera(400);
+      if (!(await irAoCentro())) return { ok: false, motivo: 'não consegui ir ao Centro Pokemon', voltar };
+      erro = await abrirTorre();
+      if (erro) return fechar(), { ok: false, motivo: erro, voltar };
+      await aguardar(() => !pedeCentro(), 5000);
+      if (pedeCentro()) return fechar(), { ok: false, motivo: 'o jogo ainda pede o Centro Pokemon', voltar };
+    }
+    const est = estadoJanela();
+    if (est !== 'livre') return fechar(), { ok: false, motivo: est, voltar };
+
+    // No Centro, cura a equipe na enfermeira antes: o jogo não deixa subir com a equipe caída ("Cure a equipe antes de subir").
+    const curar = [document.querySelector('#centro-curar'), document.querySelector('#eco-curar')].find(visivel);
+    if (curar && !curar.disabled) {
+      fechar();
+      await espera(400);
+      curar.click();
+      await espera(2000);
+      erro = await abrirTorre();
+      if (erro) return fechar(), { ok: false, motivo: erro, voltar };
+    }
+
+    // 3) o andar alvo
+    const botaoAlvo = () => document.querySelector(`#trr-janela button[data-trr-alvo="${alvo}"]`);
+    if (!botaoAlvo()) return fechar(), { ok: false, motivo: `o jogo não oferece o andar ${alvo}`, voltar };
+    botaoAlvo().click();
+    if (!(await aguardar(() => botaoAlvo() && botaoAlvo().classList.contains('on'), 4000))) return fechar(), { ok: false, motivo: 'não consegui escolher o andar', voltar };
+    if (botaoAlvo().classList.contains('sem')) return fechar(), { ok: false, motivo: 'tokens', voltar };
+    const entrar = document.querySelector('#trr-entrar');
+    if (!entrar || entrar.disabled) return fechar(), { ok: false, motivo: /token/i.test((entrar && entrar.textContent) || '') ? 'tokens' : 'o botão de entrar está travado', voltar };
+    entrar.click();
+
+    // 4) a confirmação do próprio jogo: só clica se for a da Torre
+    const sim = await aguardar(() => { const b = document.querySelector('#confirmar-sim'); return visivel(b) ? b : null; }, 6000);
+    if (!sim) return fechar(), { ok: false, motivo: 'a confirmação não apareceu', voltar };
+    if (!/^\s*subir\b/i.test(sim.textContent || '')) {
+      const nao = document.querySelector('#confirmar-nao');
+      if (nao) nao.click();
+      return fechar(), { ok: false, motivo: `confirmação inesperada: ${(sim.textContent || '').trim().slice(0, 40)}`, voltar };
+    }
+    sim.click();
+
+    // 5) entrou? Se o jogo recusar, o motivo aparece por 2,6 s no aviso #toast: guarda o texto.
+    let recusa = '';
+    const entrou = await aguardar(() => {
+      const toast = document.querySelector('#toast');
+      if (visivel(toast) && (toast.textContent || '').trim()) recusa = toast.textContent.trim().slice(0, 140);
+      const e2 = P && P.calculo && P.calculo.eu && P.calculo.eu();
+      return (e2 && e2.torre) || estadoJanela() === 'curso' || visivel(document.querySelector('#torre-sair')) || visivel(document.querySelector('#eco-torre-sair'));
+    }, 15000);
+    fechar();
+    if (entrou) return { ok: true, motivo: `subindo até ${alvo}`, voltar };
+    if (/já usou a entrada/i.test(recusa)) return { ok: false, motivo: 'usada', voltar };
+    if (/faltam boss tokens/i.test(recusa)) return { ok: false, motivo: 'tokens', voltar };
+    return { ok: false, motivo: recusa ? `o jogo recusou: ${recusa}` : 'confirmei, mas a subida não começou', voltar };
+  } catch (e) {
+    fechar();
+    return { ok: false, motivo: String((e && e.message) || e) };
+  }
+}
+
+export function scriptSubirTorre(alvo) {
+  if (![10, 20, 30, 40, 50, 60, 100].includes(alvo)) throw new Error('andar inválido');
+  return `(${subirTorre.toString()})(${JSON.stringify(alvo)})`;
+}
+
+// Só lê: a conta está na torre agora? (estado que a /hunt remonta, ou o botão "Sair da Torre" na tela)
+export function lerTorre() {
+  const visivel = (el) => !!el && !el.classList.contains('hidden') && (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null);
+  const P = window.__pokeidleHunt;
+  const eu = P && P.calculo && P.calculo.eu && P.calculo.eu();
+  const t = eu && eu.torre;
+  const naTela = visivel(document.querySelector('#torre-sair')) || visivel(document.querySelector('#eco-torre-sair'));
+  return { ok: true, emCurso: !!t || naTela, andar: t && Number.isFinite(Number(t.andar)) ? Number(t.andar) : null, alvo: t && Number.isFinite(Number(t.alvo)) ? Number(t.alvo) : null };
+}
+
+export const scriptLerTorre = () => `(${lerTorre.toString()})()`;

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0b0a">
+<meta name="color-scheme" content="dark light">
+<title>Privacidade · StonksHUB</title>
+<meta name="description" content="O que o StonksHUB guarda, o que ele não consegue ler e como apagar a sua conta.">
+<link rel="icon" href="/icones/favicon-32.png" sizes="32x32">
+<link rel="icon" href="/icones/logo-simples.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .s-priv { max-width: 46rem; margin: 0 auto; padding: 48px 20px 72px; }
+  .s-priv h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0 0 10px; }
+  .s-priv h2 { font-size: 21px; margin: 38px 0 10px; }
+  .s-priv p, .s-priv li { color: var(--muted); line-height: 1.65; font-size: 16px; }
+  .s-priv b { color: var(--text); }
+  .s-priv ul { padding-left: 1.2em; }
+  .s-priv li { margin: 6px 0; }
+  .s-priv .s-volta { display: inline-block; margin-bottom: 28px; color: var(--accent-text); }
+  .s-priv table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 15px; }
+  .s-priv th, .s-priv td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .s-priv th { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+  <main class="s-priv">
+    <a class="s-volta" href="/">← Voltar para o StonksHUB</a>
+    <h1>Privacidade</h1>
+    <p>Atualizado em 9 de dezembro de 2026.</p>
+    <p><b>Resumo:</b> o launcher roda no seu PC e guarda os dados do jogo lá. O hub em stonkshub.com.br só existe para o celular falar com o PC. Ele guarda o mínimo para você entrar na conta e repassa o resto cifrado, sem conseguir ler. Nada é vendido, não há anúncio nem rastreador neste site.</p>
+
+    <h2>No seu PC (o launcher)</h2>
+    <p>Tudo o que o launcher sabe do jogo fica no seu computador: as contas abertas, o histórico de ouro e XP, as hunts, as regras de automação, as skins e os ajustes. A senha das contas do jogo nunca passa pelo launcher: você mesmo entra na janela do jogo, e o login fica salvo só no perfil daquela janela, no seu PC.</p>
+
+    <h2>No hub (stonkshub.com.br)</h2>
+    <p>Para você entrar pelo celular, o hub guarda:</p>
+    <table>
+      <tr><th>O quê</th><th>Por quê</th><th>Por quanto tempo</th></tr>
+      <tr><td>Seu e-mail e a data em que a conta foi criada</td><td>Entrar com o código enviado por e-mail</td><td>Até você apagar a conta</td></tr>
+      <tr><td>Código de entrada (só o resumo criptográfico, não o código)</td><td>Conferir o código que você digitou</td><td>10 minutos, ou até ser usado</td></tr>
+      <tr><td>Aparelhos conectados: nome tipo "Chrome no Android", quando entrou e quando usou</td><td>Manter você conectado e mostrar a lista para você remover</td><td>30 dias sem uso, ou até você desconectar</td></tr>
+      <tr><td>PCs vinculados: nome do PC, quando foi vinculado e visto</td><td>Ligar o celular ao PC certo</td><td>Até você remover o PC</td></tr>
+      <tr><td>2 fatores, se você ligar: a chave do app autenticador e os códigos de recuperação (só o resumo)</td><td>Pedir o segundo código ao entrar</td><td>Até você desligar o 2 fatores</td></tr>
+      <tr><td>Contadores de tentativas por endereço IP</td><td>Barrar quem tenta adivinhar códigos</td><td>Apagados todo dia</td></tr>
+    </table>
+
+    <h2>O que o hub não consegue ler</h2>
+    <p>Tudo o que vai do PC para o celular e volta (contas, ouro, XP, avisos, comandos) é cifrado de ponta a ponta. A chave nasce no seu PC e vai para o celular pelo QR Code do launcher, sem passar pelo hub. O hub só repassa as mensagens cifradas e não guarda nenhuma delas. Nem o dono do StonksHUB consegue ler os dados do seu jogo. O código está aberto para qualquer pessoa conferir.</p>
+
+    <h2>Quem ajuda a fazer funcionar</h2>
+    <ul>
+      <li><b>Cloudflare:</b> hospeda o site e o hub. Os registros técnicos de acesso (como endereço IP e horário) seguem a política da Cloudflare.</li>
+      <li><b>Resend:</b> envia o e-mail com o código de entrada. Recebe só o seu e-mail e o código.</li>
+      <li><b>Avisos no celular:</b> o launcher manda o aviso cifrado direto para o serviço de notificações do seu navegador (Google, Mozilla ou Apple), que entrega no aparelho.</li>
+    </ul>
+
+    <h2>Seus direitos</h2>
+    <p>Pela LGPD, você pode ver, corrigir e apagar os seus dados. No painel, em <b>Mais → Conta</b>, você vê os aparelhos e PCs ligados à conta, remove qualquer um deles e, no fim da página, <b>apaga a conta</b>. Apagar remove do hub o seu e-mail, os aparelhos, os PCs e o 2 fatores, de uma vez e sem volta. Os dados do launcher ficam no seu PC: para apagá-los, desinstale o launcher e apague a pasta StonksHUB dos dados do usuário.</p>
+
+    <h2>Mudanças</h2>
+    <p>Se esta página mudar, a data lá em cima muda junto, e o histórico fica no repositório público do código.</p>
+  </main>
+  <footer class="s-rodape">
+    <div class="s-dentro">
+      <p>StonksHUB · GNU AGPL-3.0 · <a href="/">Início</a> · <a href="/app/">Entrar no painel</a></p>
+      <p>Não tem ligação com o PokeIdle, a Nintendo ou a The Pokémon Company. Pokémon é marca registrada dos respectivos donos.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,72 @@
+# Gera os instaladores do StonksHUB, cada um no seu próprio sistema:
+#   Windows (.exe), Linux (.AppImage) e macOS (.dmg/.zip, Apple Silicon e Intel).
+# Rodar à mão (aba Actions → Instaladores → Run workflow) só gera os arquivos para baixar e testar.
+# Uma tag vX.Y.Z cria um rascunho de Release com os três: confira e publique à mão.
+name: Instaladores
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  gerar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: instalador
+            arquivos: app/dist/*.exe
+          - os: ubuntu-latest
+            script: instalador:linux
+            arquivos: app/dist/*.AppImage
+          - os: macos-latest
+            script: instalador:mac
+            arquivos: |
+              app/dist/*.dmg
+              app/dist/*.zip
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run testar
+      - run: npm run ${{ matrix.script }} -- --publish never
+        env:
+          # Sem certificado ainda: o Mac recebe só a assinatura ad-hoc (identity "-" no package.json).
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-${{ matrix.os }}
+          path: ${{ matrix.arquivos }}
+          if-no-files-found: error
+
+  rascunho:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: gerar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: saida
+          merge-multiple: true
+      - name: Rascunho da Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la saida
+          (cd saida && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" saida/* --repo "$GITHUB_REPOSITORY" --draft --title "StonksHUB $GITHUB_REF_NAME" --notes "Instaladores para Windows, Linux e macOS. Confira os SHA-256 em SHA256SUMS.txt."

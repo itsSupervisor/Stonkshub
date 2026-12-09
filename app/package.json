@@ -1,0 +1,113 @@
+{
+  "name": "pokeidle-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Launcher desktop (Electron) para manter até 4 contas de jogos de navegador abertas 24h, com painel web e PWA. Windows, Linux e macOS.",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "testar": "node --test test/*.test.js",
+    "instalador": "electron-builder --win nsis --x64",
+    "instalador:linux": "electron-builder --linux AppImage --x64",
+    "instalador:mac": "electron-builder --mac dmg zip --arm64 --x64"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/onest": "^5.3.2",
+    "@fontsource/unbounded": "^5.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "AGPL-3.0-only",
+  "build": {
+    "appId": "br.com.stonkshub.launcher",
+    "productName": "StonksHUB",
+    "extraMetadata": {
+      "productName": "StonksHUB"
+    },
+    "copyright": "StonksHUB · GNU AGPL-3.0",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "public/**/*",
+      "config.example.json",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/icones/icone-512.png",
+      "artifactName": "StonksHUB-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "StonksHUB",
+      "license": "../LICENSE"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/icones/icone-512.png",
+      "category": "Game",
+      "executableName": "stonkshub",
+      "synopsis": "Launcher de jogos de navegador",
+      "artifactName": "StonksHUB-${version}-linux-x86_64.${ext}",
+      "syncDesktopName": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/icones/icone-512.png",
+      "category": "public.app-category.games",
+      "identity": "-",
+      "artifactName": "StonksHUB-${version}-mac-${arch}.${ext}",
+      "minimumSystemVersion": "12.0"
+    },
+    "dmg": {
+      "title": "StonksHUB ${version}"
+    }
+  },
+  "homepage": "https://stonkshub.com.br",
+  "author": "StonksHUB",
+  "desktopName": "stonkshub.desktop"
+}

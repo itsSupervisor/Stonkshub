@@ -1,0 +1,16 @@
+{
+  // StonksHUB · hub central. Publica em https://stonkshub.com.br (o app) e /h/* (contas e repasse cifrado).
+  "name": "stonkshub",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "../app/public", "binding": "ASSETS", "run_worker_first": ["/h/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "stonkshub", "database_id": "be080d60-38e8-4403-83e6-aac4c7b69e67", "migrations_dir": "migrations" }],
+  "durable_objects": { "bindings": [{ "name": "SALA", "class_name": "Sala" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  "triggers": { "crons": ["17 7 * * *"] },
+  "routes": [{ "pattern": "stonkshub.com.br", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,18 @@
+:root { --fundo: #15111c; --cartao: #241c30; --borda: #352a45; --texto: #ece6f5; --fraco: #9d91b0; --verde: #4ccb7a; --amarelo: #f2c14e; --vermelho: #ef5b6b; --roxo: #a77bf3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { padding: 20px 24px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.estado { color: var(--fraco); margin: 0 0 16px; }
+.estado.ok { color: var(--verde); } .estado.warn { color: var(--amarelo); }
+ol { padding-left: 20px; } li { margin-bottom: 6px; }
+code { background: var(--cartao); padding: 1px 5px; border-radius: 4px; }
+form { display: flex; gap: 8px; margin-top: 8px; }
+input { flex: 1; min-width: 0; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 10px; font: inherit; font-size: 16px; letter-spacing: 2px; text-transform: uppercase; }
+#link { text-transform: none; letter-spacing: 0; font-size: 12px; width: 100%; margin: 6px 0; }
+button { background: var(--roxo); color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+button.perigo { background: transparent; color: var(--vermelho); border: 1px solid var(--vermelho); margin-top: 20px; width: 100%; }
+#qr { display: block; width: 300px; height: 300px; margin: 12px auto; background: #fff; border-radius: 12px; padding: 8px; image-rendering: pixelated; }
+details { margin-top: 8px; } summary { cursor: pointer; color: var(--fraco); }
+.aviso { color: var(--amarelo); font-size: 12px; }
+.erro { color: var(--vermelho); min-height: 1.4em; }

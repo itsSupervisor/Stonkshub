@@ -1,0 +1,17 @@
+{
+  "name": "stonkshub-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8790 --var DEV:1",
+    "test": "node --test test/",
+    "publicar": "wrangler deploy"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  },
+  "license": "AGPL-3.0-only"
+}

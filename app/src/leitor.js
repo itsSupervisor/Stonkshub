@@ -1,0 +1,191 @@
+// Função que roda DENTRO da página do jogo (webContents.executeJavaScript).
+// Só lê o que já está na tela: não faz requisição nenhuma ao servidor do jogo.
+// Precisa ser autocontida, porque vai como texto para a página.
+//
+// IDs do jogo observados em 08/12/2026 (v1.528.12):
+//   #p-treinador (nome, "Nv 910", #tr-xp-txt, ouro, diamantes, gemas) · #evento-faixa (#evento-texto, #evento-tempo)
+//   #eco-onde (hunt "Numel · nível 500") · #hud-log (linhas de abate) · #p-chat (chat: NUNCA usar como fonte)
+//   #btn-votar.tem-voto (voto liberado) · #btn-passe.tem-premio (prêmio diário do passe)
+
+export function lerTelaDoJogo(nomesDosDrops) {
+  const $ = (sel) => document.querySelector(sel);
+  const visivel = (el) => !!el && (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null);
+  const chat = $('#p-chat');
+
+  // Texto visível da página SEM o chat: qualquer jogador escreve no chat, então ele não pode
+  // influenciar estado, evento ou automação.
+  const textoSem = (el) => {
+    if (!el || el === chat || !visivel(el)) return '';
+    if (!chat || !el.contains(chat)) return el.innerText || '';
+    return [...el.children].map(textoSem).filter(Boolean).join('\n');
+  };
+  const texto = document.body ? textoSem(document.body) : '';
+
+  const botaoVisivel = (re) =>
+    [...document.querySelectorAll('button')].some(
+      (b) => (!chat || !chat.contains(b)) && b.offsetParent !== null && re.test((b.innerText || '').trim())
+    );
+
+  // "1.234.567" -> 1234567
+  const numero = (s) => (s == null ? null : Number(String(s).replace(/\./g, '').replace(',', '.')));
+
+  // Estado da conta, do mais grave para o mais comum.
+  let estado = 'desconhecido';
+  if (/Conta aberta em outro lugar/i.test(texto) && botaoVisivel(/^Jogar aqui$/i)) {
+    estado = 'outra-sessao';
+  } else if (botaoVisivel(/^Recarregar agora$/i)) {
+    estado = 'desconectado';
+  } else if (/Atualizamos nossos Termos/i.test(texto) && botaoVisivel(/^Aceitar$/i)) {
+    estado = 'termos';
+  } else if (botaoVisivel(/^Logar$/i) || (botaoVisivel(/^Entrar$/i) && /senha/i.test(texto))) {
+    estado = 'login';
+  } else if (visivel($('#p-treinador')) || /MODO ULTRA ECONOMIA/i.test(texto) || /MODO ECONOMIA/i.test(texto)) {
+    estado = 'jogando';
+  }
+
+  // Valor e valor por hora logo abaixo de um rótulo da Sessão (Modo Economia / Ultra Economia).
+  const parValor = (rotulo) => {
+    const re = new RegExp(rotulo + '\\s*\\n\\s*([\\d.]+)(?:\\s*\\n\\s*([\\d.]+)\\s*\\/h)?', 'i');
+    const m = texto.match(re);
+    return m ? { total: numero(m[1]), porHora: m[2] ? numero(m[2]) : null } : null;
+  };
+
+  // Treinador: "Treinador1 / Nv 910 / 812.529 / 41.268.700 xp / 56.052.699 / 1 / 0"
+  // (as três linhas depois do XP são ouro, diamantes e gemas, nessa ordem).
+  let treinador = null;
+  const pTreinador = $('#p-treinador');
+  if (pTreinador) {
+    const linhas = (pTreinador.innerText || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    const iXp = linhas.findIndex((l) => /^[\d.]+\s*\/\s*[\d.]+\s*xp$/i.test(l));
+    const xp = iXp >= 0 ? linhas[iXp].match(/([\d.]+)\s*\/\s*([\d.]+)/) : null;
+    const nivel = linhas.map((l) => l.match(/^Nv\s*([\d.]+)$/i)).find(Boolean);
+    const seguintes = iXp >= 0 ? linhas.slice(iXp + 1, iXp + 4) : [];
+    const valorSeNumero = (s) => (s && /^[\d.]+$/.test(s) ? numero(s) : null);
+    treinador = {
+      nome: linhas[0] || null,
+      nivel: nivel ? numero(nivel[1]) : null,
+      xp: xp ? { atual: numero(xp[1]), proximo: numero(xp[2]) } : null,
+      ouro: valorSeNumero(seguintes[0]),
+      diamantes: valorSeNumero(seguintes[1]),
+      gemas: valorSeNumero(seguintes[2]),
+    };
+  }
+
+  // Hunt: "Numel · nível 500" ou "Ancient Pupitar · Outland 3 · nível 150"
+  let hunt = null;
+  const textoHunt = ($('#eco-onde') && $('#eco-onde').textContent) || (texto.match(/[^\n]*·\s*n[íi]vel\s*[\d.]+/) || [])[0] || '';
+  const partesHunt = textoHunt.split('·').map((s) => s.trim()).filter(Boolean);
+  const parteNivel = partesHunt.find((p) => /^n[íi]vel\s*[\d.]+$/i.test(p));
+  if (partesHunt.length >= 2 && parteNivel) {
+    const parteOutland = partesHunt.find((p) => /^Outland\s+\d+$/i.test(p));
+    hunt = {
+      nome: partesHunt[0].slice(0, 40),
+      nivel: numero(parteNivel.replace(/[^\d.]/g, '')),
+      outland: parteOutland ? Number(parteOutland.replace(/\D/g, '')) : null,
+    };
+  }
+
+  // Evento no alto do mapa: "🎉 EVENTO! +500% XP · +50% farm" + "⏱ 24:01:13"
+  let evento = null;
+  const faixa = $('#evento-faixa');
+  if (visivel(faixa)) {
+    const descricao = (($('#evento-texto') && $('#evento-texto').textContent) || '')
+      .replace(/^[^A-Za-zÀ-ú+]*EVENTO!\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const tempo = (($('#evento-tempo') && $('#evento-tempo').textContent) || '').match(/(\d{1,3}):(\d{2}):(\d{2})/);
+    const xp = descricao.match(/\+(\d+)\s*%\s*XP/i);
+    const farm = descricao.match(/\+(\d+)\s*%\s*farm/i);
+    evento = {
+      descricao,
+      bonusXp: xp ? Number(xp[1]) : 0,
+      bonusFarm: farm ? Number(farm[1]) : 0,
+      restaSegundos: tempo ? Number(tempo[1]) * 3600 + Number(tempo[2]) * 60 + Number(tempo[3]) : null,
+    };
+  }
+
+  // Última linha de abate do log da hunt: "Numel derrotado! +632.058 xp treinador, +632.058 xp pokemon, +1.855 ouro"
+  let ultimoAbate = null;
+  const log = ($('#hud-log') && $('#hud-log').innerText) || '';
+  const abates = [...log.matchAll(/([^\n]{1,40}?) derrotado!\s*\+([\d.]+) xp treinador,\s*\+([\d.]+) xp pok[eé]mon,\s*\+([\d.]+) ouro/gi)];
+  if (abates.length) {
+    const a = abates[abates.length - 1];
+    ultimoAbate = { alvo: a[1].trim(), xpTreinador: numero(a[2]), xpPokemon: numero(a[3]), ouro: numero(a[4]) };
+  }
+
+  const drops = {};
+  for (const nome of nomesDosDrops) {
+    // "Boss Tokens ×2" ou "Fragmento de Bicicleta\n×1"
+    const re = new RegExp(nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?\\s*\\n?\\s*[×x]\\s*(\\d+)', 'i');
+    const m = texto.match(re);
+    if (m) drops[nome] = Number(m[1]);
+  }
+
+  // Estoque de poções e revives: chips do painel de automações do jogo (#auto-potion-opts / #auto-revive-opts).
+  // Soma só os itens marcados para uso ("on"); o título traz o nome, ".q" a quantidade.
+  const lerChips = (id) => {
+    const caixa = $('#' + id);
+    if (!caixa || typeof caixa.querySelectorAll !== 'function') return null;
+    const itens = [...caixa.querySelectorAll('.auto-chip')].map((b) => ({
+      nome: (b.title || '').replace(/s*[—-]s*acabous*$/i, '').trim(),
+      qtd: Number(((b.querySelector('.q') || {}).textContent || '').replace(/D/g, '')) || 0,
+      usar: b.classList.contains('on'),
+    }));
+    if (!itens.length) return null;
+    const usados = itens.some((i) => i.usar) ? itens.filter((i) => i.usar) : itens;
+    return { total: usados.reduce((s, i) => s + i.qtd, 0), itens };
+  };
+  const chipsPocao = lerChips('auto-potion-opts');
+  const chipsRevive = lerChips('auto-revive-opts');
+  const ligado = (id) => { const e = $('#' + id); return e ? !!e.checked : null; };
+  const estoque = chipsPocao || chipsRevive
+    ? {
+        pocoes: chipsPocao ? chipsPocao.total : null,
+        revives: chipsRevive ? chipsRevive.total : null,
+        itens: [...(chipsPocao ? chipsPocao.itens : []), ...(chipsRevive ? chipsRevive.itens : [])],
+        autoPocao: ligado('auto-potion'),
+        autoRevive: ligado('auto-revive'),
+      }
+    : null;
+
+  const temClasse = (sel, classe) => !!($(sel) && $(sel).classList.contains(classe));
+
+  return {
+    estado,
+    cacando: /\bcaçando\b/i.test(texto),
+    sessao: (texto.match(/Sess[ãa]o\s+((?:\d+h\s*)?\d+\s*min)/i) || [])[1] || null,
+    treinador,
+    hunt,
+    evento,
+    ultimoAbate,
+    votoLiberado: temClasse('#btn-votar', 'tem-voto'),
+    premioDoPasse: temClasse('#btn-passe', 'tem-premio'),
+    xpTreinador: parValor('XP treinador'),
+    xpPokemon: parValor('XP pok[eé]mon'),
+    ouro: parValor('Gold') || parValor('Ouro'),
+    abates: parValor('Abates'),
+    capturas: parValor('Capturas'),
+    drops,
+    estoque,
+    lidoEm: new Date().toISOString(),
+  };
+}
+
+// Texto pronto para executeJavaScript.
+export function scriptLeitor(nomesDosDrops) {
+  return `(${lerTelaDoJogo.toString()})(${JSON.stringify(nomesDosDrops)})`;
+}
+
+// Clica num botão VISÍVEL (fora do chat) com o texto exato. Devolve true se clicou.
+export function scriptClicarBotao(texto) {
+  return `(() => {
+    const alvo = ${JSON.stringify(texto)};
+    const chat = document.querySelector('#p-chat');
+    const b = [...document.querySelectorAll('button')].find(
+      (el) => (!chat || !chat.contains(el)) && el.offsetParent !== null && (el.innerText || '').trim() === alvo
+    );
+    if (!b) return false;
+    b.click();
+    return true;
+  })()`;
+}

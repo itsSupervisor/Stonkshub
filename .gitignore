@@ -1,0 +1,16 @@
+node_modules/
+# segredos e dados locais: nunca no repositório
+config.json
+dados/
+.dev.vars
+.env*
+.wrangler/
+*.log
+# extensões de terceiros: não redistribuir
+app/extensoes/hunt/
+app/extensoes/rotom/
+app/extensoes/radar/
+
+# rascunhos internos de design e mockups (não vão para o repositório público)
+design/
+docs/mockups-anuncio/

@@ -1,0 +1,75 @@
+/* StonksHUB · paleta Ônix e champanhe
+   Regra: base neutra quente, um destaque só (ouro champanhe).
+   O destaque marca a identidade e o que pede uma ação do usuário. Nada mais leva ouro.
+   Estados usam um ponto colorido pequeno ao lado do texto; o texto do estado fica na cor normal. */
+
+:root {
+  /* claro */
+  --bg: #f5f1e9;           /* fundo da janela */
+  --surface: #fcfaf6;      /* cartões e painéis */
+  --surface-2: #ece6da;    /* campos, hover, áreas rebaixadas */
+  --line: #dcd4c6;         /* linhas finas e bordas */
+  --ink: #171411;          /* texto principal */
+  --muted: #6b6257;        /* texto de apoio */
+  --accent-a: #e3cc96;     /* início do degradê do destaque */
+  --accent-b: #b8955a;     /* fim do degradê; cor sólida do destaque */
+  --on-accent: #1a1408;    /* texto sobre o destaque */
+  --accent-text: #7a5a1c;  /* destaque usado como texto ou ícone */
+  --accent-line: #7a5a1c;  /* borda de seleção e sublinhado da aba ativa */
+  --ok: #1f8a56;           /* ponto: Jogando */
+  --warn: #c06a00;         /* ponto: Estoque baixo */
+  --err: #c8372d;          /* ponto: Desconectado, Parada */
+  --game: #0c0b0a;         /* moldura da tela do jogo (sempre escura) */
+  --game-ink: #a39a8c;
+  --accent: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+  --accent-sheen: inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+
+:root[data-theme="dark"] {
+  --bg: #0c0b0a;
+  --surface: #161412;
+  --surface-2: #1e1b18;
+  --line: #2b2723;
+  --ink: #f3eee6;
+  --muted: #a39a8c;
+  --accent-a: #ecd9a8;
+  --accent-b: #c2a063;
+  --on-accent: #1a1408;
+  --accent-text: #d9be85;
+  --accent-line: #c2a063;
+  --ok: #6fcf97;
+  --warn: #f0a04a;
+  --err: #f0776c;
+  --game: #050504;
+  --game-ink: #8f877b;
+  --accent-sheen: inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0b0a; --surface: #161412; --surface-2: #1e1b18; --line: #2b2723;
+    --ink: #f3eee6; --muted: #a39a8c;
+    --accent-a: #ecd9a8; --accent-b: #c2a063; --on-accent: #1a1408; --accent-text: #d9be85; --accent-line: #c2a063;
+    --ok: #6fcf97; --warn: #f0a04a; --err: #f0776c;
+    --game: #050504; --game-ink: #8f877b;
+    --accent-sheen: inset 0 1px 0 rgba(255, 255, 255, .45);
+  }
+}
+
+/* tipografia */
+:root {
+  --font-display: "Unbounded", system-ui, sans-serif;  /* números grandes (peso 300), títulos (peso 400) e marca (peso 500) */
+  --font-text: "Onest", system-ui, sans-serif;         /* todo o resto */
+  --radius-s: 8px;    /* botões e campos */
+  --radius-m: 12px;   /* cartões */
+  --radius-l: 16px;   /* folhas e janelas flutuantes */
+}
+
+/* Fontes do StonksHUB, servidas pelo próprio launcher (sem Google Fonts no celular). Licença OFL em fontes/. */
+@font-face { font-family: "Unbounded"; font-weight: 300; font-display: swap; src: url("fontes/unbounded-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Unbounded"; font-weight: 400; font-display: swap; src: url("fontes/unbounded-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Unbounded"; font-weight: 500; font-display: swap; src: url("fontes/unbounded-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Onest"; font-weight: 400; font-display: swap; src: url("fontes/onest-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Onest"; font-weight: 500; font-display: swap; src: url("fontes/onest-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Onest"; font-weight: 600; font-display: swap; src: url("fontes/onest-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Onest"; font-weight: 700; font-display: swap; src: url("fontes/onest-latin-700-normal.woff2") format("woff2"); }

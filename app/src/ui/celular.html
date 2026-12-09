@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>StonksHUB · Celular</title>
+<link rel="stylesheet" href="celular.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+  <h1>Ver pelo celular</h1>
+  <p class="estado" id="estado">Carregando…</p>
+
+  <section id="passo-codigo" hidden>
+    <ol>
+      <li>No celular, abra <b id="hub-url">stonkshub.com.br</b> e entre com o seu e-mail.</li>
+      <li>Toque em <b>Vincular um PC</b>. Aparece um código como <code>ABCD-EFGH</code>.</li>
+      <li>Digite o código aqui:</li>
+    </ol>
+    <form id="form-codigo">
+      <input id="codigo" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" required>
+      <button type="submit">Vincular este PC</button>
+    </form>
+  </section>
+
+  <section id="passo-qr" hidden>
+    <p>Escaneie com a câmera do celular <b>já logado</b> no StonksHUB. O QR leva a chave que deixa só os seus aparelhos lerem os dados deste PC; o hub nunca vê essa chave.</p>
+    <img id="qr" alt="QR code para o celular">
+    <details>
+      <summary>Não consegue escanear? Copie o link</summary>
+      <p class="aviso">Mande o link só para você mesmo: quem tiver o link e entrar na sua conta vê este PC.</p>
+      <input id="link" readonly>
+      <button type="button" id="copiar">Copiar link</button>
+    </details>
+    <button type="button" class="perigo" id="desvincular">Desvincular este PC</button>
+  </section>
+
+  <p class="erro" id="erro" role="alert"></p>
+</main>
+<script src="celular.js"></script>
+</body>
+</html>

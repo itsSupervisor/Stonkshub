@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>StonksHUB · Skins</title>
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body class="pagina-skins">
+<main>
+  <header class="topo">
+    <div>
+      <h1>Skins</h1>
+      <p class="fraco">Mude o estilo, a fonte, os enfeites, as cores e o fundo do launcher. Uma skin guarda só escolhas, cores, números e imagens, então dá para baixar a de qualquer pessoa sem risco.</p>
+    </div>
+    <div class="acoes">
+      <button id="importar">Importar skin…</button>
+      <button id="criar" class="pri">Criar skin</button>
+    </div>
+  </header>
+  <p id="aviso" class="aviso" aria-live="polite"></p>
+
+  <section id="editor" class="editor" hidden>
+    <h2 id="editor-titulo">Nova skin</h2>
+    <div class="campos">
+      <label>Nome <input id="e-nome" maxlength="40"></label>
+      <label>Autor <input id="e-autor" maxlength="40" placeholder="opcional"></label>
+    </div>
+    <div class="campos tres">
+      <label>Estilo <select id="e-estilo"></select></label>
+      <label>Fonte <select id="e-fonte"></select></label>
+      <label>Enfeite no fundo <select id="e-enfeite"></select></label>
+    </div>
+    <div id="e-cores" class="cores"></div>
+    <div class="campos">
+      <label>Moldura em volta das contas <span><input id="e-moldura" type="range" min="0" max="24"> <b id="e-moldura-v"></b></span></label>
+      <label>Cantos arredondados <span><input id="e-cantos" type="range" min="0" max="20"> <b id="e-cantos-v"></b></span></label>
+    </div>
+    <div class="campos">
+      <div class="imagem">
+        <span>Imagem de fundo (PNG, JPG, WebP ou GIF, até 2 MB)</span>
+        <div class="linha-botoes"><button id="e-imagem">Escolher imagem…</button><button id="e-sem-imagem">Tirar imagem</button><em id="e-imagem-v" class="fraco"></em></div>
+      </div>
+      <label>Escurecer a imagem <span><input id="e-escurecer" type="range" min="0" max="90"> <b id="e-escurecer-v"></b></span></label>
+    </div>
+    <div class="proprias">
+      <span>Logo e avatares das contas (PNG, JPG, WebP ou GIF, até 512 KB cada). Ficam só no seu PC, e vão junto quando você exporta a skin.</span>
+      <div id="e-proprias" class="slots"></div>
+    </div>
+    <p class="fraco">O launcher já mostra a prévia enquanto você mexe.</p>
+    <div class="linha-botoes">
+      <button id="e-salvar" class="pri">Salvar e usar</button>
+      <button id="e-cancelar">Cancelar</button>
+    </div>
+  </section>
+
+  <section>
+    <div id="lista" class="lista"></div>
+  </section>
+</main>
+<script src="skin-aplicar.js"></script>
+<script src="skins.js"></script>
+</body>
+</html>

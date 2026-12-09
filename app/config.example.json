@@ -1,0 +1,57 @@
+{
+  "painel": {
+    "host": "127.0.0.1",
+    "porta": 8787,
+    "senha": "TROQUE-ESTA-SENHA",
+    "contatoPush": "https://stonkshub.com.br"
+  },
+  "iniciarComOSistema": false,
+  "monitor": {
+    "url": "",
+    "minutos": 5
+  },
+  "hub": { "url": "https://stonkshub.com.br" },
+  "tunel": {
+    "nome": ""
+  },
+  "estoqueMinimo": {
+    "pocoes": 100,
+    "revives": 20
+  },
+  "verificarACadaSegundos": 30,
+  "gravarHistoricoACadaMinutos": 5,
+  "avisarDesconectadoAposMinutos": 5,
+  "paradaAposMinutos": 10,
+  "jogos": [
+    {
+      "id": "pokeidle",
+      "nome": "PokeIdle",
+      "url": "https://pokeidle.io/app",
+      "automacao": true,
+      "extensoes": [
+        "hunt",
+        "rotom",
+        "radar"
+      ]
+    }
+  ],
+  "contas": [
+    {
+      "id": "conta1",
+      "nome": "Principal",
+      "jogo": "pokeidle"
+    }
+  ],
+  "precosEmGemas": {
+    "Boss Token": 8,
+    "Fragmento de Chave": 175,
+    "Fragmento de Bicicleta": 114,
+    "Fragmento de Shiny Stone": 80,
+    "Osso do Sacrifício": 6,
+    "Fragmento de Ovo Shiny": 599,
+    "Fragmento de MEGA Stone": 115,
+    "Fragmento de MEGA Shiny Stone": 780,
+    "Mystic Ticket": 25000,
+    "Safari Ticket": 600
+  }
+}

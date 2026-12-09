@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0b0a">
+<meta name="color-scheme" content="dark light">
+<title>StonksHUB · launcher de jogos para Windows, Linux e Mac</title>
+<meta name="description" content="Launcher grátis e de código aberto para Windows, Linux e Mac que mantém suas contas de PokeIdle abertas, troca a hunt no evento de XP e mostra tudo no celular, cifrado de ponta a ponta.">
+<link rel="icon" href="/icones/favicon-32.png" sizes="32x32">
+<link rel="icon" href="/icones/logo-simples.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div id="tela-site">
+  <header class="s-topo">
+    <div class="s-topo-dentro">
+      <a class="s-marca" href="#" aria-label="StonksHUB, início"><svg class="s-logo" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="s-sh" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="96" y2="96"><stop offset="0" stop-color="#ecd9a8"/><stop offset="1" stop-color="#c2a063"/></linearGradient><mask id="s-hsh" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect x="0" y="0" width="96" height="96" fill="#fff"/><path d="M3.9 80.4C20.7 76.7 25.7 59.5 40.7 57.5C53.7 56.2 59.5 47.5 68.3 37.9L71.7 40.7C63.7 51.1 54.4 63.2 41.4 64.5C26.3 65.5 21.3 80.3 4.1 81.6Z" fill="#000" stroke="#000" stroke-width="4.6" stroke-linejoin="round"/></mask><mask id="s-tsh" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect x="0" y="0" width="96" height="96" fill="#fff"/><rect x="11.8" y="22" width="14.4" height="72" fill="#000"/></mask><mask id="s-rsh" maskUnits="userSpaceOnUse" x="-20" y="-26" width="40" height="60"><rect x="-20" y="-26" width="40" height="60" fill="#fff"/><circle cx="0" cy="-4" r="2.5" fill="#000"/><circle cx="0" cy="-4" r="3.9" fill="none" stroke="#000" stroke-width=".7"/><path d="M-6-10.4Q0-12 6-10.4M-7 5h14" fill="none" stroke="#000" stroke-width=".9"/></mask></defs><polygon points="14,31.5 24,28 24,84.5 14,88" fill="url(#s-sh)"/><polygon points="58,31.5 68,28 68,84.5 58,88" fill="url(#s-sh)" mask="url(#s-hsh)"/><path d="M3.9 80.4C20.7 76.7 25.7 59.5 40.7 57.5C53.7 56.2 59.5 47.5 68.3 37.9L71.7 40.7C63.7 51.1 54.4 63.2 41.4 64.5C26.3 65.5 21.3 80.3 4.1 81.6Z" fill="url(#s-sh)" stroke="url(#s-sh)" stroke-width=".8" stroke-linejoin="round" mask="url(#s-tsh)"/><g transform="translate(84.5 22) rotate(40) scale(.8)" fill="url(#s-sh)"><g mask="url(#s-rsh)"><path d="M0-18C3.6-13.6 5.6-9 5.6-3.5V7.5H-5.6V-3.5C-5.6-9-3.6-13.6 0-18Z"/><path d="M-5.6 0C-10 3-12.4 7.5-12.6 14.5L-5.6 10ZM5.6 0C10 3 12.4 7.5 12.6 14.5L5.6 10ZM-3.4 8.9h6.8l1.1 2.5h-9Z"/></g><path fill-rule="evenodd" d="M-4.2 12.9C-4.4 17.5-1.7 20 0 25.5 1.7 20 4.4 17.5 4.2 12.9ZM-1.7 14C-1.8 16-.7 17.2 0 19.6 .7 17.2 1.8 16 1.7 14Z"/></g><path d="M30 12.5l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3z" fill="url(#s-sh)"/><path d="M82 60.8l0.9 2.3 2.3 0.9 -2.3 0.9 -0.9 2.3 -0.9 -2.3 -2.3 -0.9 2.3 -0.9z" fill="url(#s-sh)"/><circle cx="46" cy="13" r="1.2" fill="url(#s-sh)"/><circle cx="88" cy="78" r="1" fill="url(#s-sh)"/></svg></a>
+      <nav class="s-nav" aria-label="Site">
+        <a href="#s-faz">Recursos</a>
+        <a href="#s-perfis">Perfis</a>
+        <a href="#s-skins">Skins</a>
+        <a href="#s-leve">Leve no PC</a>
+      </nav>
+      <a class="s-entrar" href="/app/">Entrar no painel</a>
+      <a class="btn pri s-baixar-topo" id="s-baixar-topo" href="#">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Baixar
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="s-hero" aria-labelledby="s-titulo">
+      <h1 id="s-titulo">Suas contas de idle no PC.<br>Tudo o que importa no celular.</h1>
+      <p class="s-lead">Até 4 contas abertas lado a lado, troca automática de hunt quando começa o evento de XP e um aviso no celular só quando o jogo precisa de você.</p>
+      <div class="s-aberto"><b>Grátis e de código aberto</b><span>Sem mensalidade, sem taxa e sem plano pago. <br>Qualquer pessoa pode ler o código e conferir o que ele faz.</span></div>
+      <div class="s-acoes">
+        <a class="btn pri s-baixar" id="s-baixar" aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span data-so-nome>Baixar para Windows</span>
+        </a>
+      </div>
+      <p class="s-nota" id="s-baixar-nota" aria-live="polite">Em breve: os instaladores ainda não foram publicados. Já usa? <a href="/app/">Entrar no painel</a>.</p>
+      <p class="s-outros" id="s-outros" hidden>Também para <span data-outros></span>.</p>
+
+      <ul class="s-chips" aria-label="Destaques">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>Até 4 contas</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg>Troca a hunt sozinho</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c9 0 14-6 14-14-8 0-14 5-14 14Zm0 0 7-7"/></svg>Leve no PC</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 20.5h4"/></svg>Avisos no celular</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Cifrado de ponta a ponta</li>
+      </ul>
+
+      <figure class="s-vitrine">
+        <div class="s-janela" data-modo="normal">
+          <div class="s-janela-barra">
+            <i></i><i></i><i></i><span class="s-janela-nome">StonksHUB · 4 contas · grid</span>
+            <div class="s-modos" role="group" aria-label="Como as contas aparecem">
+              <button type="button" data-modo-btn="normal" aria-pressed="true">Normal</button>
+              <button type="button" data-modo-btn="economia" aria-pressed="false">Economia</button>
+            </div>
+          </div>
+          <div class="s-contas">
+            <div class="s-conta" data-cena="xp"><video aria-hidden="true" class="s-jogo" src="/site/jogo-1.webm" muted autoplay loop playsinline preload="auto" disablepictureinpicture></video><canvas aria-hidden="true" class="s-quadro" width="560" height="300"></canvas><div class="s-cena" aria-hidden="true"><i class="s-xp">+632 mi XP</i><i class="s-xp">+598 mi XP</i><i class="s-xp">+641 mi XP</i></div><b><i class="st ok"></i>Conta 1</b><span>Upando · evento de XP</span><em>+500% XP</em><div class="s-pop"><p><i class="st ok"></i><b>Evento de XP ativo</b></p><span>Indo upar na melhor hunt…</span></div></div>
+            <div class="s-conta" data-cena="lives"><video aria-hidden="true" class="s-jogo" src="/site/jogo-2.webm" muted autoplay loop playsinline preload="auto" disablepictureinpicture></video><canvas aria-hidden="true" class="s-quadro" width="560" height="300"></canvas><div class="s-cena" aria-hidden="true"><div class="s-lives"><div class="s-live tw"><p><i></i>Twitch<em>ao vivo</em></p><span class="s-canal" style="--c:#e8a33d"><img src="/site/canal-kennzy.webp" width="16" height="16" alt=""><b>kennzy</b><span class="s-eq"><i></i><i></i><i></i><i></i></span></span><span class="s-canal" style="--c:#a46cf0"><img src="/site/canal-rodil.webp" width="16" height="16" alt=""><b>rodil</b><span class="s-eq"><i></i><i></i><i></i><i></i></span></span></div><div class="s-live kk"><p><i></i>Kick<em>ao vivo</em></p><span class="s-canal" style="--c:#7ee21c"><img src="/site/canal-biscoitao.webp" width="16" height="16" alt=""><b>biscoitao</b><span class="s-eq"><i></i><i></i><i></i><i></i></span></span><span class="s-canal" style="--c:#3fa9ff"><img src="/site/canal-clovaobengalalol.webp" width="16" height="16" alt=""><b>clovaobengala</b><span class="s-eq"><i></i><i></i><i></i><i></i></span></span></div></div><p class="s-bonus"><span>Bônus acumulado</span><b>10 h</b></p><div class="s-barra"><i></i></div><i class="s-brilho b1">✦</i><i class="s-brilho b2">✦</i><i class="s-brilho b3">✦</i><i class="s-brilho b4">✦</i></div><b><i class="st ok"></i>Conta 2</b><span>Assistindo às lives</span><em>10 h de bônus</em><div class="s-pop"><p><i class="st ask"></i><b>Twitch + Kick: 10 h de bônus</b></p><span>Ir caçar shiny agora?</span><button type="button" data-acao="shiny">Caçar shiny</button></div></div>
+            <div class="s-conta" data-cena="subindo"><video aria-hidden="true" class="s-jogo" src="/site/torre.webm" muted autoplay loop playsinline preload="auto" disablepictureinpicture></video><canvas aria-hidden="true" class="s-quadro" width="560" height="300"></canvas><div class="s-cena" aria-hidden="true"><div class="s-torre"><i class="s-teto"></i><i></i><i></i><i></i><i></i><i class="s-porta"></i></div></div><b><i class="st ok"></i>Conta 3</b><span>Na torre</span><em>Torre</em><div class="s-pop s-feito"><p><i class="st ok"></i><b>Subindo a torre sozinha</b></p><span>A torre renovou às 18:00 e a conta foi sem você mexer. Volta para a hunt quando terminar.</span></div></div>
+            <div class="s-conta" data-cena="outra"><video aria-hidden="true" class="s-jogo" src="/site/jogo-4.webm" muted loop playsinline preload="auto" disablepictureinpicture></video><canvas aria-hidden="true" class="s-quadro" width="560" height="300"></canvas><div class="s-cena" aria-hidden="true"><div class="s-outra"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1.5"/><path d="M6 18h5M8.5 14v4"/><rect x="16.5" y="8" width="5.5" height="11" rx="1.5"/></svg><b>Sessão aberta em outro lugar</b><span>O jogo só deixa um lugar por vez.</span></div></div><b><i class="st ask"></i>Conta 4</b><span>Aberta em outro lugar</span><em>1 decisão pendente</em><div class="s-pop"><p><i class="st warn"></i><b>Aberta em outro aparelho</b></p><span>Trazer a conta de volta para o launcher?</span><button type="button" data-acao="devolver">Voltar ao launcher</button></div></div>
+          </div>
+          <div class="s-janela-rodape" aria-hidden="true"><span id="s-qps">60 quadros/s</span><span>4 contas jogando</span><span>Evento de XP · 14:00–15:00</span></div>
+        </div>
+        <div class="s-aviso" aria-hidden="true">
+          <p class="s-aviso-rotulo"><i class="st ask"></i>Precisa de você</p>
+          <p class="s-aviso-texto">A Conta 4 foi aberta em outro aparelho.</p>
+          <span class="s-aviso-btn pri">Voltar ao launcher</span>
+          <span class="s-aviso-btn">Deixar onde está</span>
+        </div>
+        <figcaption id="s-modo-legenda" aria-live="polite">Gravações reais do jogo. Por cima, o que o launcher faz em cada conta. Toque em <b>Economia</b> para ver como as contas ficam quando o launcher está fora da tela.</figcaption>
+      </figure>
+    </section>
+
+    <section class="s-faixa" id="s-faz" aria-labelledby="s-faz-t">
+      <div class="s-dentro">
+        <h2 id="s-faz-t">Tudo o que ele faz por você.</h2>
+        <p class="s-secao-lead">Você define as regras uma vez, e o launcher cuida das contas o dia todo. Fotos reais do launcher, com contas de exemplo.</p>
+        <div class="s-linha">
+          <div class="s-linha-texto">
+            <p class="s-rotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>Contas lado a lado</p>
+            <h3>Todas as contas numa janela, com os números ao lado.</h3>
+            <p>Até 4 contas em grid, em colunas ou em foco, cada uma na sua própria sessão. Ao lado de cada tela ficam a sessão, o XP por hora, o ouro por hora, os abates, as poções e os revives, lidos da própria tela do jogo.</p>
+          </div>
+          <div class="s-visual">
+            <div class="s-abas" role="group" aria-label="Modo de exibição" data-trocar="foto-modos">
+              <button type="button" aria-pressed="true" data-src="/site/skin-padrao.jpg" data-alt="Launcher no modo grid: 4 contas, cada uma com a tela do jogo e as leituras ao lado.">Grid</button>
+              <button type="button" aria-pressed="false" data-src="/site/modo-colunas.jpg" data-alt="Launcher no modo colunas: 4 contas lado a lado, leituras embaixo de cada uma.">Colunas</button>
+              <button type="button" aria-pressed="false" data-src="/site/modo-foco.jpg" data-alt="Launcher no modo foco: uma conta grande com a faixa de leituras e as outras três ao lado.">Foco</button>
+            </div>
+            <figure class="s-foto"><img id="foto-modos" src="/site/skin-padrao.jpg" width="1600" height="819" loading="lazy" alt="Launcher no modo grid: 4 contas, cada uma com a tela do jogo e as leituras ao lado."></figure>
+          </div>
+        </div>
+        <div class="s-linha inv">
+          <div class="s-linha-texto">
+            <p class="s-rotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg>Automação que lê o jogo</p>
+            <h3>Upa no evento, farma no resto do dia. Sem você mexer.</h3>
+            <p>O launcher lê a tela de cada conta o tempo todo. Quando aparece um evento de XP forte o bastante, ele leva a conta para a hunt que mais dá XP por hora no nível dela. Quando o evento acaba, a conta volta para o farm. Quem escolhe a hunt é o ranking da extensão /hunt, então ela acompanha o nível da conta.</p>
+            <ol class="s-dia">
+              <li><b>Sem evento</b><span>Farma na Outland liberada mais alta, na área com mais abates por hora.</span></li>
+              <li class="ev"><b>Evento de +500% XP começou</b><span>Troca para a hunt de mais XP por hora. Se faltar pouco para o evento acabar, não troca.</span></li>
+              <li><b>Evento acabou</b><span>Volta para o farm. No máximo uma troca a cada 10 minutos.</span></li>
+            </ol>
+            <p class="s-miudo">Também dá para reservar horas do dia para ouro ou shiny, caçar shiny quando houver bônus de shiny ativo, ou só receber a sugestão sem trocar sozinho.</p>
+          </div>
+          <figure class="s-foto s-recorte c-foco"><img src="/site/modo-foco.jpg" width="1600" height="819" loading="lazy" alt="Conta em foco durante o evento de +500% de XP, com sessão, XP por hora, ouro por hora e a hunt atual na faixa de baixo."></figure>
+        </div>
+        <div class="s-linha">
+          <div class="s-linha-texto">
+            <p class="s-rotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 20.5h4"/></svg>Avisos que importam</p>
+            <h3>Ele pergunta antes de decidir por você.</h3>
+            <p>Se alguém abrir a conta em outro aparelho, o launcher marca a conta com um losango dourado, mostra no sino quantas precisam de você e espera a sua escolha. Com um toque, a conta volta ao launcher ou fica onde está.</p>
+          </div>
+          <figure class="s-foto s-recorte c-conta4"><img src="/site/skin-padrao.jpg" width="1600" height="819" loading="lazy" alt="Cartão da Conta 4 com o aviso Aberta em outro lugar e os botões Voltar ao launcher e Deixar onde está."></figure>
+        </div>
+        <div class="s-linha inv">
+          <div class="s-linha-texto">
+            <p class="s-rotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Painel no celular</p>
+            <h3>Tudo o que importa, no bolso.</h3>
+            <p>O painel abre em stonkshub.com.br/app e pode ser instalado como app. Você acompanha cada conta e recebe notificação só do que depende de você.</p>
+            <ul class="s-checks">
+              <li><b>Estado e ritmo</b> de cada conta, ao vivo</li>
+              <li><b>Shiny novo</b>: avisa na hora, com nível, IV, potência e qualidade</li>
+              <li><b>Decisões rápidas</b>: trazer a conta de volta ao launcher, trocar a hunt, recarregar</li>
+              <li><b>Cifrado de ponta a ponta</b>: o hub repassa os dados sem conseguir lê-los</li>
+            </ul>
+          </div>
+        <div class="s-fone-palco" aria-hidden="true">
+          <div class="s-fone">
+            <i class="s-fone-btn b-acao"></i><i class="s-fone-btn b-vol1"></i><i class="s-fone-btn b-vol2"></i><i class="s-fone-btn b-lado"></i>
+            <div class="s-fone-tela">
+              <div class="s-fone-status">
+                <i class="s-ilha"></i>
+                <span class="s-fone-icones">
+                  <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                  <svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z"/><path class="t" d="M3.4 6.8a6.5 6.5 0 0 1 9.2 0M1 4.4a10 10 0 0 1 14 0"/></svg>
+                  <span class="s-bateria"><i></i></span>
+                </span>
+              </div>
+              <svg class="s-cadeado" viewBox="0 0 16 20"><rect x="1.5" y="8.5" width="13" height="10" rx="2.5"/><path class="t" d="M4.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+              <p class="s-fone-data">quarta-feira, 9 de dezembro</p>
+              <p class="s-fone-hora">19:42</p>
+              <div class="s-fone-avisos">
+              <div class="s-notif shiny"><img src="/icones/icone-192.png" width="38" height="38" alt=""><div><p><b>StonksHUB</b><time>agora</time></p><strong>Conta 2: Shiny novo: Magcargo ✦</strong><span>Nv 3.508 · IV 142 · P3 · Q 0,912</span></div></div>
+              <div class="s-notif"><img src="/icones/icone-192.png" width="38" height="38" alt=""><div><p><b>StonksHUB</b><time>9 min</time></p><strong>Evento de XP começou</strong><span>3 contas foram upar na melhor hunt.</span></div></div>
+              <div class="s-notif"><img src="/icones/icone-192.png" width="38" height="38" alt=""><div><p><b>StonksHUB</b><time>21 min</time></p><strong>Precisa de você</strong><span>A Conta 4 foi aberta em outro aparelho. Trazer de volta para o launcher?</span></div></div>
+                <i class="s-notif-pilha"></i>
+              </div>
+              <div class="s-fone-rodape">
+                <span><svg viewBox="0 0 24 24"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6Z"/></svg></span>
+                <span><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle class="v" cx="12" cy="12.5" r="3.5"/></svg></span>
+              </div>
+              <i class="s-fone-home"></i>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div class="s-linha">
+          <div class="s-linha-texto">
+            <p class="s-rotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l4 2-4 2ZM8 20.5h8"/></svg>Lives da Twitch e da Kick</p>
+            <h3>Twitch e Kick farmando, 24 horas por dia.</h3>
+            <p>O launcher assiste aos canais oficiais do jogo em 160p e sem som, pega o baú, acumula os pontos de cada conta e resgata os bônus de shiny, captura ou XP. Abra quantas lives o seu PC aguentar: até 12 canais por plataforma em cada conta, e cada live usa cerca de 150 a 300 MB de RAM. O painel avisa quando passar de 8.</p>
+          </div>
+          <div class="s-lives-cartoes">
+            <div class="s-ilus s-lives-opcoes">
+              <p class="s-ilus-t">Você liga o que quiser</p>
+              <ul>
+                <li><span>Acumular pontos</span><i class="s-chave" aria-hidden="true"></i></li>
+                <li><span>Pegar o baú sozinho</span><i class="s-chave" aria-hidden="true"></i></li>
+                <li><span>Lives em 160p, sem som</span><i class="s-chave" aria-hidden="true"></i></li>
+                <li><span>Várias lives ao mesmo tempo</span><i class="s-chave" aria-hidden="true"></i></li>
+                <li><span>Resgatar bônus do jogo</span><i class="s-chave" aria-hidden="true"></i></li>
+              </ul>
+            </div>
+            <div class="s-ilus s-lives-canais">
+              <div class="s-lives-topo"><span class="s-plat"><svg class="tw" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 3 3 6.4v13.4h4.6V22h2.6l2.4-2.3h3.7L21 15V3Zm15 11.2-2.8 2.8h-4.6l-2.4 2.4V17H5.7V4.7h13.6Zm-2.9-5.9v4.8h-1.7V8.3Zm-4.6 0v4.8h-1.7V8.3Z"/></svg><svg class="kk" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v4.5h1.5V6H12V4.5h1.5V3H21v6h-1.5v1.5H18V12h-1.5v1.5H18V15h1.5v1.5H21V21h-7.5v-1.5H12V18h-1.5v-1.5H9V21H3Z"/></svg>Twitch e Kick</span><em>24 horas por dia</em></div>
+              <div class="s-canais">
+                <img class="tw" src="/site/canal-kennzy.webp" width="96" height="96" loading="lazy" alt="kennzy na Twitch" title="kennzy · Twitch">
+                <img class="tw" src="/site/canal-rodil.webp" width="96" height="96" loading="lazy" alt="rodil na Twitch" title="rodil · Twitch">
+                <img class="kk" src="/site/canal-biscoitao.webp" width="96" height="96" loading="lazy" alt="biscoitao na Kick" title="biscoitao · Kick">
+                <img class="kk" src="/site/canal-clovaobengalalol.webp" width="96" height="96" loading="lazy" alt="clovaobengalalol na Kick" title="clovaobengalalol · Kick">
+                <img class="kk" src="/site/canal-ookina8.webp" width="96" height="96" loading="lazy" alt="ookina8 na Kick" title="ookina8 · Kick">
+                <img class="kk" src="/site/canal-axt.webp" width="96" height="96" loading="lazy" alt="axt na Kick" title="axt · Kick">
+                <span class="s-canais-mais" aria-hidden="true">+</span>
+              </div>
+              <p class="s-canais-t">Nos canais oficiais do PokeIdle</p>
+              <p class="s-canais-s"><i></i>Ao vivo, acumulando pontos em segundo plano</p>
+            </div>
+          </div>
+        </div>
+        <div class="s-linha inv">
+          <div class="s-linha-texto">
+            <p class="s-rotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v4l2-1a2 2 0 1 1 0 4l-2-1v4h-4l1-2a2 2 0 1 0-4 0l1 2H5v-4l2 1a2 2 0 1 0 0-4L5 8V4h4"/></svg>Extensões oficiais</p>
+            <h3>As extensões que a comunidade já usa, conferidas.</h3>
+            <p>A /hunt, a Rotom Sniper e o Radar de Mercado vêm direto da Chrome Web Store. Antes de usar, o launcher confere a assinatura do autor de cada uma.</p>
+          </div>
+          <div class="s-ilus" aria-hidden="true">
+            <p class="s-ilus-t">Extensões</p>
+            <div class="s-ext"><img class="s-ext-ic" src="/site/ext-hunt.png" width="128" height="128" loading="lazy" alt=""><div><b>/hunt</b><small>Melhor hunt para cada conta</small></div><em><i class="st ok"></i>Assinatura conferida</em></div>
+            <div class="s-ext"><img class="s-ext-ic" src="/site/ext-rotom.png" width="128" height="128" loading="lazy" alt=""><div><b>Rotom Sniper</b><small>Compras com teto por dia</small></div><em><i class="st ok"></i>Assinatura conferida</em></div>
+            <div class="s-ext"><img class="s-ext-ic" src="/site/ext-radar.png" width="128" height="128" loading="lazy" alt=""><div><b>Radar de Mercado</b><small>Veredito de cada Pokémon</small></div><em><i class="st ok"></i>Assinatura conferida</em></div>
+            <p class="s-ilus-nota">Baixadas da Chrome Web Store, direto do autor.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="s-faixa s-alt" id="s-perfis" aria-labelledby="s-perfis-t">
+      <div class="s-dentro">
+        <div class="s-linha inv">
+          <div class="s-linha-texto">
+            <p class="s-rotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Perfis</p>
+            <h2 class="s-h2-linha" id="s-perfis-t">Vários perfis, cada um com a sua sessão e o seu jogo.</h2>
+            <p>Cada perfil guarda as próprias contas, sessões, extensões e regras, separado dos outros. Os perfis ficam num painel pequeno ao lado das contas, cada um com o seu foguete: toque em um para ver as contas dele e arraste o painel para a borda que preferir.</p>
+            <p>Aponte cada perfil para o jogo de navegador que quiser: PokeIdle, outro idle ou qualquer jogo com endereço https. O login de cada conta é feito por você, na tela do jogo.</p>
+            <p class="s-miudo">O painel de perfis chega numa próxima versão. Hoje os perfis e os jogos ficam no arquivo de configuração do launcher.</p>
+          </div>
+          <div class="s-palco" data-palco-perfis>
+            <img class="s-palco-fundo" src="/site/skin-padrao.jpg" width="1600" height="819" loading="lazy" alt="">
+            <div class="s-dock" data-borda="esquerda" role="toolbar" aria-label="Perfis. Arraste para qualquer borda">
+              <button class="s-pf on" type="button" data-perfil="principal" aria-pressed="true" aria-label="Perfil Principal. Uma conta precisa de você"><span class="s-rk v1" aria-hidden="true"><svg viewBox="-20 -20 40 40"><g class="rkg"><g transform="rotate(40) scale(.6) translate(0 -3)"><path class="fl" d="M-4.2 12.9C-4.4 17.5-1.7 20 0 25.5 1.7 20 4.4 17.5 4.2 12.9Z" fill="#f08a3c"/><path class="fl" d="M-1.7 14C-1.8 16-.7 17.2 0 19.6 .7 17.2 1.8 16 1.7 14Z" fill="#ffe08a"/><path class="fin" d="M-5.6 0C-10 3-12.4 7.5-12.6 14.5L-5.6 10ZM5.6 0C10 3 12.4 7.5 12.6 14.5L5.6 10ZM-3.4 8.9h6.8l1.1 2.5h-9Z"/><circle cy="-4" r="2.9" fill="#1c262d"/><path class="body" fill-rule="evenodd" d="M0-18C3.6-13.6 5.6-9 5.6-3.5V7.5H-5.6V-3.5C-5.6-9-3.6-13.6 0-18ZM0-6.8a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"/></g></g></svg></span><i class="s-pt ask s-pt-canto"></i></button>
+              <button class="s-pf" type="button" data-perfil="outro" aria-pressed="false" aria-label="Perfil Outro jogo"><span class="s-rk v5" aria-hidden="true"><svg viewBox="-20 -20 40 40"><g class="str"><path d="M-12-11l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z"/><path d="M11 9l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/><circle cx="-10" cy="10" r=".9"/></g><g class="rkg"><g transform="rotate(40) scale(.6) translate(0 -3)"><path class="fl" d="M-4.2 12.9C-4.4 17.5-1.7 20 0 25.5 1.7 20 4.4 17.5 4.2 12.9Z" fill="#f08a3c"/><path class="fl" d="M-1.7 14C-1.8 16-.7 17.2 0 19.6 .7 17.2 1.8 16 1.7 14Z" fill="#ffe08a"/><path class="fin" d="M-5.6 0C-10 3-12.4 7.5-12.6 14.5L-5.6 10ZM5.6 0C10 3 12.4 7.5 12.6 14.5L5.6 10ZM-3.4 8.9h6.8l1.1 2.5h-9Z"/><circle cy="-4" r="2.9" fill="#1c262d"/><path class="body" fill-rule="evenodd" d="M0-18C3.6-13.6 5.6-9 5.6-3.5V7.5H-5.6V-3.5C-5.6-9-3.6-13.6 0-18ZM0-6.8a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"/></g></g></svg></span></button>
+              <button class="s-pf" type="button" data-perfil="testes" aria-pressed="false" aria-label="Perfil Testes"><span class="s-rk v3" aria-hidden="true"><svg viewBox="-20 -20 40 40"><g class="rkg"><g transform="rotate(40) scale(.6) translate(0 -3)"><path class="fl" d="M-4.2 12.9C-4.4 17.5-1.7 20 0 25.5 1.7 20 4.4 17.5 4.2 12.9Z" fill="#f08a3c"/><path class="fl" d="M-1.7 14C-1.8 16-.7 17.2 0 19.6 .7 17.2 1.8 16 1.7 14Z" fill="#ffe08a"/><path class="fin" d="M-5.6 0C-10 3-12.4 7.5-12.6 14.5L-5.6 10ZM5.6 0C10 3 12.4 7.5 12.6 14.5L5.6 10ZM-3.4 8.9h6.8l1.1 2.5h-9Z"/><circle cy="-4" r="2.9" fill="#1c262d"/><path class="body" fill-rule="evenodd" d="M0-18C3.6-13.6 5.6-9 5.6-3.5V7.5H-5.6V-3.5C-5.6-9-3.6-13.6 0-18ZM0-6.8a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"/></g></g></svg></span></button>
+              <span class="s-pf mais" aria-hidden="true">+</span>
+            </div>
+            <div class="s-fly" id="perfil-principal">
+              <div class="s-fly-topo"><span class="s-rk grande v1" aria-hidden="true"><svg viewBox="-20 -20 40 40"><g class="rkg"><g transform="rotate(40) scale(.6) translate(0 -3)"><path class="fl" d="M-4.2 12.9C-4.4 17.5-1.7 20 0 25.5 1.7 20 4.4 17.5 4.2 12.9Z" fill="#f08a3c"/><path class="fl" d="M-1.7 14C-1.8 16-.7 17.2 0 19.6 .7 17.2 1.8 16 1.7 14Z" fill="#ffe08a"/><path class="fin" d="M-5.6 0C-10 3-12.4 7.5-12.6 14.5L-5.6 10ZM5.6 0C10 3 12.4 7.5 12.6 14.5L5.6 10ZM-3.4 8.9h6.8l1.1 2.5h-9Z"/><circle cy="-4" r="2.9" fill="#1c262d"/><path class="body" fill-rule="evenodd" d="M0-18C3.6-13.6 5.6-9 5.6-3.5V7.5H-5.6V-3.5C-5.6-9-3.6-13.6 0-18ZM0-6.8a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"/></g></g></svg></span><div><b>Principal</b> <span class="s-tag">Padrão</span><span>4 contas · PokeIdle</span></div></div>
+              <p class="s-fly-jogo">PokeIdle<small>4 de 4</small></p>
+              <div class="s-fly-conta"><span class="s-av">1</span><b>Conta 1</b><em class="ok"><i class="s-pt ok"></i>Jogando</em></div>
+              <div class="s-fly-conta"><span class="s-av">2</span><b>Conta 2</b><em class="ok"><i class="s-pt ok"></i>Jogando</em></div>
+              <div class="s-fly-conta"><span class="s-av">3</span><b>Conta 3</b><em class="warn"><i class="s-pt warn"></i>Estoque baixo</em></div>
+              <div class="s-fly-conta"><span class="s-av">4</span><b>Conta 4</b><em class="ask"><i class="s-pt ask"></i>Precisa de você</em></div>
+              <span class="s-fly-btn pri">Abrir este perfil</span>
+            </div>
+            <div class="s-fly" id="perfil-outro" hidden>
+              <div class="s-fly-topo"><span class="s-rk grande v5" aria-hidden="true"><svg viewBox="-20 -20 40 40"><g class="str"><path d="M-12-11l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z"/><path d="M11 9l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/><circle cx="-10" cy="10" r=".9"/></g><g class="rkg"><g transform="rotate(40) scale(.6) translate(0 -3)"><path class="fl" d="M-4.2 12.9C-4.4 17.5-1.7 20 0 25.5 1.7 20 4.4 17.5 4.2 12.9Z" fill="#f08a3c"/><path class="fl" d="M-1.7 14C-1.8 16-.7 17.2 0 19.6 .7 17.2 1.8 16 1.7 14Z" fill="#ffe08a"/><path class="fin" d="M-5.6 0C-10 3-12.4 7.5-12.6 14.5L-5.6 10ZM5.6 0C10 3 12.4 7.5 12.6 14.5L5.6 10ZM-3.4 8.9h6.8l1.1 2.5h-9Z"/><circle cy="-4" r="2.9" fill="#1c262d"/><path class="body" fill-rule="evenodd" d="M0-18C3.6-13.6 5.6-9 5.6-3.5V7.5H-5.6V-3.5C-5.6-9-3.6-13.6 0-18ZM0-6.8a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"/></g></g></svg></span><div><b>Outro jogo</b><span>2 contas · Melvor Idle</span></div></div>
+              <p class="s-fly-jogo">Melvor Idle<small>2 de 4</small></p>
+              <div class="s-fly-conta"><span class="s-av">A</span><b>Conta A</b><em class="ok"><i class="s-pt ok"></i>Jogando</em></div>
+              <div class="s-fly-conta"><span class="s-av">B</span><b>Conta B</b><em class="ok"><i class="s-pt ok"></i>Jogando</em></div>
+              <span class="s-fly-btn pri">Abrir este perfil</span>
+            </div>
+            <div class="s-fly" id="perfil-testes" hidden>
+              <div class="s-fly-topo"><span class="s-rk grande v3" aria-hidden="true"><svg viewBox="-20 -20 40 40"><g class="rkg"><g transform="rotate(40) scale(.6) translate(0 -3)"><path class="fl" d="M-4.2 12.9C-4.4 17.5-1.7 20 0 25.5 1.7 20 4.4 17.5 4.2 12.9Z" fill="#f08a3c"/><path class="fl" d="M-1.7 14C-1.8 16-.7 17.2 0 19.6 .7 17.2 1.8 16 1.7 14Z" fill="#ffe08a"/><path class="fin" d="M-5.6 0C-10 3-12.4 7.5-12.6 14.5L-5.6 10ZM5.6 0C10 3 12.4 7.5 12.6 14.5L5.6 10ZM-3.4 8.9h6.8l1.1 2.5h-9Z"/><circle cy="-4" r="2.9" fill="#1c262d"/><path class="body" fill-rule="evenodd" d="M0-18C3.6-13.6 5.6-9 5.6-3.5V7.5H-5.6V-3.5C-5.6-9-3.6-13.6 0-18ZM0-6.8a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"/></g></g></svg></span><div><b>Testes</b><span>1 conta · Cookie Clicker</span></div></div>
+              <p class="s-fly-jogo">Cookie Clicker<small>1 de 4</small></p>
+              <div class="s-fly-conta"><span class="s-av">C</span><b>Conta C</b><em class="off"><i class="s-pt off"></i>Fechada</em></div>
+              <span class="s-fly-btn pri">Abrir este perfil</span>
+            </div>
+            <p class="s-palco-dica" aria-hidden="true">Arraste o painel para qualquer borda</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="s-faixa" id="s-skins" aria-labelledby="s-skins-t">
+      <div class="s-dentro">
+        <h2 id="s-skins-t">Um launcher com a sua cara.</h2>
+        <p class="s-secao-lead">Uma skin muda o launcher inteiro: o logo, os avatares das contas, os enfeites dos cabeçalhos, a fonte, as bordas e o fundo. Deixe tudo em pixel 2D, fofo e cor-de-rosa ou sombrio de fantasia. Fotos reais do launcher.</p>
+        <div class="s-abas s-abas-skins" role="group" aria-label="Skins prontas" data-trocar="foto-skins">
+          <button type="button" aria-pressed="true" data-src="/site/skin-pixel.jpg" data-alt="Launcher com a skin Pixel 2D."><i class="sw-pixel"></i>Pixel 2D</button>
+          <button type="button" aria-pressed="false" data-src="/site/skin-rosinha.jpg" data-alt="Launcher com a skin Rosinha."><i class="sw-rosinha"></i>Rosinha</button>
+          <button type="button" aria-pressed="false" data-src="/site/skin-sombrio.jpg" data-alt="Launcher com a skin Dark Fantasy."><i class="sw-sombrio"></i>Dark Fantasy</button>
+          <button type="button" aria-pressed="false" data-src="/site/skin-padrao.jpg" data-alt="Launcher com a skin Ônix."><i class="sw-onix"></i>Ônix</button>
+        </div>
+        <figure class="s-foto s-foto-grande"><img id="foto-skins" src="/site/skin-pixel.jpg" width="1600" height="819" loading="lazy" alt="Launcher com a skin Pixel 2D."></figure>
+        <div class="s-estilos">
+          <div><b>Estilo</b><span>Liso, Pixel 2D, Fofo ou Dark fantasy: muda os cantos, as bordas, as sombras e os detalhes de cada cartão.</span></div>
+          <div><b>Fonte e cores</b><span>Fonte moderna, pixel, de fantasia ou arredondada, dez cores e uma imagem de fundo.</span></div>
+          <div><b>Enfeite no fundo</b><span>Quadradinhos, corações, estrelas, runas ou brasas, na cor de destaque da skin.</span></div>
+          <div><b>Logo e avatares</b><span>Cada estilo tem os seus, e você pode pôr imagens suas no logo e nas 4 contas. Elas ficam só no seu PC.</span></div>
+        </div>
+        <div class="s-duas-fotos">
+          <figure><div class="s-foto s-recorte c-janela"><img src="/site/janela-skins.jpg" width="1233" height="942" loading="lazy" alt="Janela Skins com as skins prontas Ônix, Pixel 2D, Rosinha e Dark Fantasy."></div><figcaption><b>Skins prontas e importadas.</b> Use, copie ou exporte com um clique.</figcaption></figure>
+          <figure><div class="s-foto s-recorte c-janela"><img src="/site/janela-editor.jpg" width="1233" height="942" loading="lazy" alt="Editor de skin com estilo, fonte, enfeite, cores, imagem de fundo, logo e avatares das contas."></div><figcaption><b>Editor com prévia ao vivo.</b> O launcher muda enquanto você mexe.</figcaption></figure>
+        </div>
+        <div class="s-comunidade">
+          <div>
+            <h3>Feita pela comunidade.</h3>
+            <p>Qualquer jogador pode criar uma skin e lançar para os outros. Ela vira um arquivo <b>.stonkskin</b> pequeno, que dá para mandar no grupo, no Discord ou onde a comunidade estiver.</p>
+          </div>
+          <ol class="s-passos-skin">
+            <li><b>Crie</b> no editor, a partir do zero ou de uma cópia.</li>
+            <li><b>Exporte</b> como .stonkskin, com o seu nome de autor.</li>
+            <li><b>Compartilhe</b>: quem receber clica em Importar skin.</li>
+          </ol>
+          <div class="s-prompt">
+            <div>
+              <h4>É simples fazer a sua.</h4>
+              <p class="s-passos-ia"><b>1.</b> Copie o prompt <b>2.</b> Cole na IA de sua preferência <b>3.</b> Importe o arquivo no launcher</p>
+              <p>Copie o prompt, cole no ChatGPT (ou em outra IA) e troque o tema pelo que você quiser. Salve a resposta num arquivo <b>minha-skin.stonkskin</b> e, no launcher, clique em <b>Skins → Importar skin</b>.</p>
+            </div>
+            <button type="button" class="s-btn-prompt" data-copiar="prompt-skin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span>Copiar o prompt</span></button>
+            <details class="s-prompt-ver"><summary>Ver o prompt</summary><pre id="prompt-skin">Você vai criar uma skin para o StonksHUB, um launcher para Windows do jogo PokeIdle.
+A skin é um arquivo JSON. Responda só com o JSON, num bloco de código, sem explicar nada antes ou depois.
+
+Tema que eu quero: [DESCREVA AQUI, por exemplo: "tudo rosa e fofo", "verde neon cyberpunk", "medieval escuro com dourado"]
+
+Regras do arquivo (o launcher recusa ou ignora o que sair disso):
+- "formato" é sempre "stonkshub-skin" e "versao" é sempre 3.
+- "nome": até 40 letras. "autor": até 40 letras (pode ficar vazio).
+- "cores": as 10 cores abaixo, todas no formato "#rrggbb":
+  fundo (atrás das contas), barra (barra de cima), cartao (cartões das contas), borda (bordas e botões),
+  texto, fraco (texto de apoio), destaque (conta em foco e botão principal),
+  verde (conta jogando), amarelo (precisa de você), vermelho (caída ou parada).
+  O texto precisa ter bom contraste com o cartão e com o fundo.
+- "estilo": um destes: "liso", "pixel", "fofo", "sombrio".
+- "fonte": uma destas: "moderna", "pixel", "fantasia", "fofa".
+- "enfeite": um destes: "nenhum", "pixels", "coracoes", "estrelas", "runas", "brasas".
+- "moldura": número de 0 a 24 (espaço em volta das contas, em px).
+- "cantos": número de 0 a 20 (arredondamento dos cartões, em px).
+- "escurecer": número de 0 a 90 (quanto escurecer a imagem de fundo).
+- "imagem", "logo" e "avatares": deixe "imagem": null, "logo": null e "avatares": [null, null, null, null]. Eu ponho as imagens depois, no editor do launcher.
+
+Modelo:
+{
+  "formato": "stonkshub-skin",
+  "versao": 3,
+  "nome": "Minha skin",
+  "autor": "",
+  "cores": { "fundo": "#0c0b0a", "barra": "#0c0b0a", "cartao": "#161412", "borda": "#2b2723", "texto": "#f3eee6", "fraco": "#a39a8c", "destaque": "#c2a063", "verde": "#6fcf97", "amarelo": "#f0a04a", "vermelho": "#f0776c" },
+  "estilo": "liso",
+  "fonte": "moderna",
+  "enfeite": "nenhum",
+  "moldura": 16,
+  "cantos": 12,
+  "escurecer": 0,
+  "imagem": null,
+  "logo": null,
+  "avatares": [null, null, null, null]
+}</pre></details>
+          </div>
+          <p class="s-comunidade-nota">Sem risco ao importar: uma skin só guarda escolhas de uma lista, cores, números e imagens conferidas pelo launcher. Nenhum código entra junto.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="s-faixa s-alt" id="s-leve" aria-labelledby="s-leve-t">
+      <div class="s-dentro s-dupla">
+        <div>
+          <h2 id="s-leve-t">O PC trabalha só o quanto você quiser.</h2>
+          <p class="s-secao-lead">Feche a janela, vá dormir ou jogue outra coisa. As contas seguem jogando no fundo, do jeito que você escolher.</p>
+          <ul class="s-checks">
+            <li><b>Continua rodando ao fechar</b>, com um ícone perto do relógio para abrir ou sair</li>
+            <li><b>Limite de quadros</b> por segundo: 15, 30, 60 ou sem limite</li>
+            <li><b>Economia fora da tela</b>: minimizado, cada conta desenha só 2 quadros por segundo</li>
+            <li><b>Recarga automática</b> de tempos em tempos, sem mexer na conta que você está usando</li>
+          </ul>
+        </div>
+        <figure class="s-foto s-recorte c-ajustes s-larga"><img src="/site/janela-ajustes.jpg" width="1233" height="822" loading="lazy" alt="Janela de Ajustes do launcher: continuar rodando ao fechar, não deixar o PC dormir, iniciar com o sistema, quadros por segundo, economia fora da tela e recarga automática."></figure>
+      </div>
+    </section>
+
+    <section class="s-faixa" id="s-comecar" aria-labelledby="s-com-t">
+      <div class="s-dentro">
+        <h2 id="s-com-t">Como começar.</h2>
+        <ol class="s-passos">
+          <li><span class="s-num">1</span><h3>Instale no PC</h3><p>Baixe o instalador do seu sistema e abra o StonksHUB. Ele ainda não tem assinatura digital, então o sistema avisa na primeira vez. No Windows, clique em "Mais informações" e depois em "Executar assim mesmo". No Mac, abra Ajustes do Sistema → Privacidade e Segurança e clique em "Abrir Mesmo Assim". No Linux, marque o arquivo .AppImage como executável.</p></li>
+          <li><span class="s-num">2</span><h3>Entre em cada conta</h3><p>Você mesmo faz o login na janela do jogo, uma vez por conta.</p></li>
+          <li><span class="s-num">3</span><h3>Ligue o celular</h3><p>Escaneie o QR Code do launcher. Pronto: o painel abre em stonkshub.com.br/app.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="s-faixa s-alt" id="s-codigo" aria-labelledby="s-cod-t">
+      <div class="s-dentro s-dupla">
+        <div>
+          <h2 id="s-cod-t">Código aberto.</h2>
+          <p class="s-secao-lead">Licença GNU AGPL-3.0: você pode usar, estudar, modificar e distribuir. O código serve para qualquer um conferir o que o launcher faz e, principalmente, o que ele não faz. O código está no <a href="https://github.com/itsSupervisor/Stonkshub">GitHub</a>.</p>
+        </div>
+        <p class="s-codigo-nota">Achou uma falha de segurança? Use o reporte privado do GitHub (aba Security → Report a vulnerability), não uma issue pública. Teste só na sua conta e no seu PC.</p>
+      </div>
+    </section>
+
+    <section class="s-faixa s-apoio" id="s-apoio" aria-labelledby="s-apoio-t" data-apoio hidden>
+      <div class="s-dentro">
+        <h2 id="s-apoio-t">Apoie o dev.</h2>
+        <p class="s-secao-lead">O StonksHUB é de graça. Se ele ajuda você, um Pix de qualquer valor mantém o hub no ar. É opcional: nada muda para quem não apoia.</p>
+        <div class="s-pix"><img id="s-pix-qr" alt="QR Code do Pix" width="160" height="160"><div><button type="button" class="btn" id="s-pix-copiar">Copiar o código Pix Copia e Cola</button><p class="s-nota" id="s-pix-ok" aria-live="polite"></p></div></div>
+      </div>
+    </section>
+
+    <section class="s-faixa s-final" aria-labelledby="s-final-t">
+      <div class="s-dentro">
+        <h2 id="s-final-t">Comece agora.<br>É grátis.</h2>
+        <p class="s-secao-lead">Windows 10 e 11, Linux e macOS. Sem conta nova, sem cartão, sem anúncio.</p>
+        <a class="btn pri s-baixar" id="s-baixar-fim" href="#">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span data-so-nome>Baixar para Windows</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="s-rodape">
+    <div class="s-dentro">
+      <p>StonksHUB · GNU AGPL-3.0 · <a href="/privacidade.html">Privacidade</a> · <a href="/app/">Entrar no painel</a></p>
+      <p>Não tem ligação com o PokeIdle, a Nintendo ou a The Pokémon Company. Pokémon é marca registrada dos respectivos donos.</p>
+    </div>
+  </footer>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>

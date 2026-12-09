@@ -1,0 +1,17 @@
+{
+  "windows": {
+    "url": "",
+    "versao": "0.1.0",
+    "arquivo": "StonksHUB-Setup-0.1.0.exe"
+  },
+  "mac": {
+    "url": "",
+    "versao": "0.1.0",
+    "arquivo": "StonksHUB-0.1.0-mac-arm64.dmg"
+  },
+  "linux": {
+    "url": "",
+    "versao": "0.1.0",
+    "arquivo": "StonksHUB-0.1.0-linux-x86_64.AppImage"
+  }
+}

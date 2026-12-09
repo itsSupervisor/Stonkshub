@@ -1,0 +1,59 @@
+.pagina-skins { overflow: auto; }
+.pagina-skins main { max-width: 940px; margin: 0 auto; padding: 22px 24px 40px; }
+.pagina-skins h1 { margin: 0 0 4px; font-size: 22px; }
+.pagina-skins h2 { margin: 0 0 12px; font-size: 16px; }
+.fraco { color: var(--fraco); }
+.topo { display: flex; gap: 20px; align-items: flex-start; justify-content: space-between; }
+.topo p { margin: 0; max-width: 560px; }
+.acoes, .linha-botoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pagina-skins button { background: var(--cartao); border: 1px solid var(--borda); color: var(--texto); border-radius: 8px; padding: 7px 12px; cursor: pointer; font: inherit; }
+.pagina-skins button:hover { border-color: var(--roxo); }
+.pagina-skins button.pri { background: var(--roxo); border-color: var(--roxo); color: #0d0b10; font-weight: 600; }
+.pagina-skins button.perigo { color: var(--vermelho); }
+.aviso { min-height: 18px; color: var(--amarelo); margin: 10px 0; }
+.lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.skin { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.skin.em-uso { border-color: var(--roxo); box-shadow: 0 0 0 1px var(--roxo); }
+.skin .info { padding: 10px 12px 12px; display: grid; gap: 4px; }
+.skin .nome { font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.skin .selo { font-size: 11px; font-weight: 600; color: var(--roxo); }
+.skin .autor { font-size: 12px; color: var(--fraco); }
+.skin .linha-botoes { margin-top: 6px; }
+.skin .linha-botoes button { padding: 4px 9px; font-size: 12px; }
+/* Miniatura: barra de cima + 4 contas, pintada com as cores da skin. */
+.mini { height: 128px; display: flex; flex-direction: column; background-size: cover; background-position: center; }
+.mini .mb { height: 18px; display: flex; gap: 4px; align-items: center; padding: 0 6px; }
+.mini .mb i { width: 22px; height: 7px; border-radius: 3px; }
+.mini .mg { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+.mini .mg div { display: flex; align-items: flex-end; padding: 4px; }
+.mini .mg b { width: 7px; height: 7px; border-radius: 50%; }
+.editor { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 16px; margin-bottom: 18px; display: grid; gap: 14px; }
+.campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.editor label, .imagem { display: grid; gap: 5px; font-size: 12px; color: var(--fraco); }
+.editor label > span { display: flex; align-items: center; gap: 8px; color: var(--texto); }
+.editor input:not([type]), .editor input[type="text"] { background: var(--fundo); border: 1px solid var(--borda); color: var(--texto); border-radius: 8px; padding: 7px 9px; font: inherit; }
+.editor input[type="range"] { flex: 1; accent-color: var(--roxo); }
+.cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; }
+.cores label { grid-template-columns: 34px 1fr; align-items: center; color: var(--texto); }
+.cores input[type="color"] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--borda); border-radius: 6px; background: none; cursor: pointer; }
+.editor[hidden] { display: none; }
+.campos.tres { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.pagina-skins select { background: var(--cartao); border: 1px solid var(--borda); color: var(--texto); border-radius: 8px; padding: 7px 10px; font: inherit; margin-top: 4px; width: 100%; }
+/* miniaturas mostram o estilo de cada skin */
+.mini[data-estilo="pixel"] .mg div { border-radius: 0 !important; box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); }
+.mini[data-estilo="pixel"] .mg b, .mini[data-estilo="pixel"] .mb i { border-radius: 0; }
+.mini[data-estilo="fofo"] .mg div { border-radius: 12px !important; }
+.mini[data-estilo="fofo"] .mg b { width: 9px; height: 8px; border-radius: 0; clip-path: path("M4.5 8S0 5.2 0 2.4A2.4 2.4 0 0 1 4.5 1.4 2.4 2.4 0 0 1 9 2.4C9 5.2 4.5 8 4.5 8Z"); }
+.mini[data-estilo="sombrio"] .mg div { border-radius: 2px !important; box-shadow: 0 0 0 1px rgba(201, 162, 90, .45); }
+.mini[data-estilo="sombrio"] .mg b { border-radius: 0; transform: rotate(45deg); }
+.skin[data-fonte="pixel"] .nome { font-family: "Jersey 10", system-ui, sans-serif; }
+.skin[data-fonte="fantasia"] .nome { font-family: "Cinzel", Georgia, serif; letter-spacing: .03em; }
+.skin[data-fonte="fofa"] .nome { font-family: "Fredoka", system-ui, sans-serif; }
+.proprias { display: grid; gap: 8px; font-size: 12px; color: var(--fraco); }
+.slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.slot { display: grid; justify-items: center; gap: 6px; padding: 10px 8px; border: 1px solid var(--borda); border-radius: 10px; background: var(--fundo); }
+.slot b { color: var(--texto); font-size: 12px; }
+.slot .ver { width: 44px; height: 44px; border-radius: 50%; background: var(--cartao) center / cover no-repeat; border: 1px solid var(--borda); display: grid; place-items: center; color: var(--fraco); }
+.slot:first-child .ver { border-radius: 10px; }
+.slot .linha-botoes { justify-content: center; flex-wrap: wrap; }
+.slot button { padding: 4px 9px; font-size: 12px; }

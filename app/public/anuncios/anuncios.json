@@ -1,0 +1,60 @@
+{
+  "_leia": "Vitrine do topo do Início. Para entrar um anúncio pago use scripts/novo-anuncio.mjs (lê os 4 dados da ficha da extensão). Imagens em /anuncios/img/. Lista vazia = vitrine some. Ver docs/anuncios.md.",
+  "pokemon": [
+    {
+      "nome": "Charizard",
+      "imagem": "/anuncios/img/exemplo-1.svg",
+      "nivel": 50,
+      "nota": 8.4,
+      "iv": 151,
+      "qualidade": 1.62,
+      "potencia": 5,
+      "destaque": "Exemplo",
+      "preco": "Seu anúncio aqui"
+    },
+    {
+      "nome": "Gengar",
+      "imagem": "/anuncios/img/exemplo-2.svg",
+      "nivel": 45,
+      "nota": 7.1,
+      "iv": 132,
+      "qualidade": 1.31,
+      "potencia": 3,
+      "destaque": "Exemplo",
+      "preco": "Seu anúncio aqui"
+    },
+    {
+      "nome": "Lucario",
+      "imagem": "/anuncios/img/exemplo-3.svg",
+      "nivel": 60,
+      "nota": 9.2,
+      "iv": 170,
+      "qualidade": 1.71,
+      "potencia": 5,
+      "destaque": "Exemplo",
+      "preco": "Seu anúncio aqui"
+    },
+    {
+      "nome": "Gardevoir",
+      "imagem": "/anuncios/img/exemplo-4.svg",
+      "nivel": 38,
+      "nota": 6.8,
+      "iv": 128,
+      "qualidade": 1.24,
+      "potencia": 2,
+      "destaque": "Exemplo",
+      "preco": "Seu anúncio aqui"
+    },
+    {
+      "nome": "Dragonite",
+      "imagem": "/anuncios/img/exemplo-5.svg",
+      "nivel": 55,
+      "nota": 8.9,
+      "iv": 160,
+      "qualidade": 1.55,
+      "potencia": 4,
+      "destaque": "Exemplo",
+      "preco": "Seu anúncio aqui"
+    }
+  ]
+}

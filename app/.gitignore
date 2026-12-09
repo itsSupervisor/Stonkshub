@@ -1,0 +1,9 @@
+node_modules/
+config.json
+dados/
+# extensões de terceiros: não redistribuir
+extensoes/hunt/
+extensoes/rotom/
+extensoes/radar/
+# instalador gerado (npm run instalador)
+dist/

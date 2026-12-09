@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+<title>Launcher PokeIdle</title>
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="janela.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body class="janela-principal">
+<header class="topo">
+  <span class="logo" role="img" aria-label="StonksHUB"><i></i></span>
+  <div class="numeros">
+    <div class="num"><small>Gemas</small><span id="n-gemas">—</span></div>
+    <div class="num"><small>Contas jogando</small><span id="n-jogando">—</span></div>
+    <div class="num"><small>Ouro por hora</small><span id="n-ouro">—</span></div>
+    <div class="num"><small>Drops de hoje</small><span id="n-drops">—</span></div>
+  </div>
+  <div class="evento" id="evento" hidden><span id="evento-texto"></span><b id="evento-tempo"></b></div>
+  <span class="sistema" id="sistema"></span>
+  <div class="atividade" id="atividade" title="Última atividade"></div>
+</header>
+<nav class="faixa" aria-label="Contas">
+  <button type="button" class="pilula todas" id="todas">Todas</button>
+  <div id="contas" class="contas"></div>
+  <button type="button" class="sino" id="sino" title="Contas que precisam de você"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 20.5h4"/></svg><i id="sino-n" hidden></i></button>
+  <div class="direita">
+    <button type="button" class="lnk" id="btn-lives" title="Janela com as lives da Twitch e da Kick">Lives</button>
+    <button type="button" class="lnk" id="btn-celular" title="Ver e controlar pelo celular (StonksHUB)">Celular</button>
+    <button type="button" class="lnk" id="btn-skins" title="Trocar a aparência do launcher">Skins</button>
+    <button type="button" class="lnk" id="btn-ajustes" title="Rodar no fundo, repouso, início com o sistema, FPS e recarga">Ajustes</button>
+    <div class="seg" role="group" aria-label="Modo de exibição">
+      <button type="button" data-modo="grid">Grid</button>
+      <button type="button" data-modo="colunas">Colunas</button>
+      <button type="button" data-modo="foco">Foco</button>
+    </div>
+  </div>
+</nav>
+<main id="cartoes" class="cartoes"></main>
+<script src="skin-aplicar.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>
