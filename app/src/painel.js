@@ -307,5 +307,8 @@ export function iniciarPainel({ config, pastaDados, pastaPublica, estadoGeral, e
     console.log(`Painel em http://${host}:${porta}`);
   });
   servidor.on('error', (erro) => console.error(`Painel não subiu: ${erro.message}`));
+  // Para a janela do painel aberta pelo próprio launcher (sem pedir a senha): uma sessão, só neste processo.
+  servidor.novaSessao = () => sessoes.criar();
+  servidor.endereco = `http://${host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host}:${porta}`;
   return servidor;
 }

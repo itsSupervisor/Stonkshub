@@ -503,3 +503,20 @@ window.addEventListener('hashchange', async () => {
   aplicarRota();
   iniciarAtualizacao();
 })();
+
+// A roda do mouse em cima de um campo de número com foco mudaria o valor (um orçamento viraria outro sem querer):
+// tira o foco antes, e a roda volta a só rolar a página.
+document.addEventListener('wheel', (ev) => {
+  const a = document.activeElement;
+  if (a && a.type === 'number' && (ev.target === a || a.contains(ev.target))) a.blur();
+}, { passive: true, capture: true });
+
+// Linhas que rolam para o lado (vitrine): com mouse, a roda vertical rola para o lado.
+document.addEventListener('wheel', (ev) => {
+  if (ev.deltaX || !ev.deltaY) return;
+  const trilho = ev.target.closest && ev.target.closest('.vitrine-trilho, .sub');
+  if (!trilho || trilho.scrollWidth <= trilho.clientWidth) return;
+  const antes = trilho.scrollLeft;
+  trilho.scrollLeft += ev.deltaY;
+  if (trilho.scrollLeft !== antes) ev.preventDefault();
+}, { passive: false });

@@ -145,12 +145,13 @@ function desenharFaixa(estado) {
       const p = el('button', {
         type: 'button',
         class: `pilula${PEDEM.has(chave) ? ' pede' : ''}${ui.modo === 'foco' && ui.foco === c.id ? ' on' : ''}`,
-        title: `${c.nome}: ${rotulo}. Clique para abrir em foco; arraste para trocar de lugar.`,
-        on: { click: () => window.launcher.focar(c.id).then(atualizar) },
-      }, [el('span', { class: 'av', 'data-i': String(i % 4), textContent: inicial(c, i) }), el('span', { textContent: c.nome }), marca(tipo)]);
+        title: `${c.nome}: ${rotulo}. Clique para abrir o menu da conta; arraste para trocar de lugar.`,
+        'aria-haspopup': 'menu',
+        on: { click: () => window.abrirMenuConta && window.abrirMenuConta(c.id, p) },
+      }, [el('span', { class: 'av', 'data-i': String(i % 4), textContent: inicial(c, i) }), el('span', { textContent: c.nome }), marca(tipo), el('i', { class: 'seta', 'aria-hidden': 'true' })]);
       p.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        if (window.menuDaConta) window.menuDaConta(c);
+        if (window.abrirMenuConta) window.abrirMenuConta(c.id, p);
       });
       arrastavel(p, c.id);
       return p;
@@ -240,7 +241,7 @@ function cartao(c, i, tela, ui) {
   s.addEventListener('contextmenu', (e) => {
     if (!e.target.closest('.cab')) return;
     e.preventDefault();
-    if (window.menuDaConta) window.menuDaConta(c);
+    if (window.abrirMenuConta) window.abrirMenuConta(c.id, e.target.closest('.cab'));
   });
   return s;
 }

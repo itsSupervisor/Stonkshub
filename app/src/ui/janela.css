@@ -271,3 +271,25 @@ button { font: inherit; color: inherit; }
 .tut-pontos i { width: 6px; height: 6px; border-radius: 50%; background: var(--borda); }
 .tut-pontos i.on { background: var(--destaque); }
 @media (prefers-reduced-motion: reduce) { .tut-foco, .tut-caixa { transition: none; } }
+
+/* Menu da conta (clique na pílula): 304 px, cartão com sombra, resumos à direita em --fraco. */
+.pilula .seta { width: 6px; height: 6px; margin-left: 2px; border-right: 1.5px solid var(--fraco); border-bottom: 1.5px solid var(--fraco); transform: translateY(-2px) rotate(45deg); transition: transform .16s ease-out; }
+.pilula.menu-aberto { background: var(--cartao-2); }
+.pilula.menu-aberto .seta { transform: translateY(1px) rotate(-135deg); }
+.menu-conta { position: fixed; z-index: 46; width: 304px; max-height: calc(100vh - 120px); overflow-y: auto; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 30px 70px -20px #000; padding: 6px 0; transform-origin: top left; animation: mc-entra .16s cubic-bezier(.2, .8, .2, 1); }
+.menu-conta[hidden] { display: none; }
+@keyframes mc-entra { from { opacity: 0; transform: scale(.97) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .menu-conta { animation: none; } .pilula .seta { transition: none; } }
+.mc-topo { display: flex; gap: 10px; align-items: center; padding: 10px 14px 12px; }
+.mc-topo .av { width: 34px; height: 34px; font-size: 13px; }
+.mc-topo div { display: grid; gap: 1px; min-width: 0; }
+.mc-topo b { font: 600 14px var(--font-display); }
+.mc-topo small, .mc-topo em { color: var(--fraco); font-size: 12px; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-topo em .st { display: inline-block; vertical-align: middle; }
+.mc-grupo { border-top: 1px solid var(--borda); padding: 4px 0; }
+.mc-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 34px; padding: 0 14px; border: 0; background: none; text-align: left; font-size: 13px; font-weight: 600; color: var(--texto); cursor: pointer; }
+.mc-item small { color: var(--fraco); font-size: 12px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; text-align: right; font-variant-numeric: tabular-nums; }
+button.mc-item:hover, button.mc-item:focus-visible { background: var(--cartao-2); outline: none; }
+.mc-item.info { cursor: default; }
+.mc-item.perigo { color: var(--vermelho); }
+:root[data-estilo="pixel"] .menu-conta { border-radius: 0; border-width: 2px; }

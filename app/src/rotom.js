@@ -66,6 +66,7 @@ export function contabilizar(logs, livroAntes, agora = Date.now()) {
       const total = m ? Number(m[1].replace(/\./g, '')) : 0;
       const compra = { em: l.timestamp, nome: `${l.targetName} (loja do NPC)`, preco: null, qtd: null, moeda: 'coins', total };
       livro.gasto.coins += total;
+      livro.gastoReposicao = (livro.gastoReposicao || 0) + total; // a lista de compras é cortada em 100; este total não
       livro.compras.unshift(compra);
       novas.push(compra);
     } else if (l.status === 'RECUSADO' && l.offerId) {
@@ -177,3 +178,53 @@ export function slotsUsados(regras = [], config = {}) {
   return regras.filter((r) => r && r.active).length + ['snipeAnyShiny', 'snipeAnyP5', 'snipeByNote'].filter((k) => config[k]).length;
 }
 export const slotsMaximos = (vip) => (vip ? 15 : 5);
+
+// ---------- Reposição automática (loja do NPC, feita pela Rotom quando a bola, a poção ou o revive acabam) ----------
+// A Rotom compra sozinha; o launcher só escreve a config dela, conta o gasto do dia (logs REPOSTO) e desliga a
+// reposição quando o teto do dia em Coins acaba.
+export const ITENS_REPOSICAO = Object.freeze({
+  bola: [[1, 'Poké Ball', 5], [2, 'Great Ball', 20], [3, 'Super Ball', 50], [4, 'Ultra Ball', 130]],
+  pocao: [[200, 'Small Potion', 50], [201, 'Great Potion', 150], [202, 'Ultra Potion', 400], [203, 'Hyper Potion', 800], [204, 'Ultimate Potion', 1500], [207, 'Medicine', 500], [70070, 'Golden Potion', 2500]],
+  revive: [[205, 'Revive', 600], [206, 'Max Revive', 2500]],
+});
+export const REPOSICAO_PADRAO = Object.freeze({
+  enabled: false,
+  reservaGold: 0,
+  limiteDia: 500000,
+  grupos: { bola: { ativo: true, id: 4, min: 200, alvo: 1000 }, pocao: { ativo: true, id: 203, min: 50, alvo: 300 }, revive: { ativo: true, id: 206, min: 10, alvo: 50 } },
+});
+
+export function validarReposicao(entrada = {}, base = REPOSICAO_PADRAO) {
+  const inteiro = (v, padrao, max) => {
+    if (v === '' || v == null) return padrao;
+    const x = Math.floor(Number(v));
+    return Number.isFinite(x) && x >= 0 ? Math.min(x, max) : padrao;
+  };
+  const grupos = {};
+  for (const [g, lista] of Object.entries(ITENS_REPOSICAO)) {
+    const v = (entrada.grupos || {})[g] || {};
+    const b = (base.grupos || REPOSICAO_PADRAO.grupos)[g] || REPOSICAO_PADRAO.grupos[g];
+    const id = Number(v.id);
+    const min = inteiro(v.min, b.min, 99999);
+    grupos[g] = {
+      ativo: v.ativo === undefined ? b.ativo !== false : v.ativo === true,
+      id: lista.some(([i]) => i === id) ? id : b.id,
+      min,
+      alvo: Math.max(min, inteiro(v.alvo, b.alvo, 99999)),
+    };
+  }
+  const r = {
+    enabled: entrada.enabled === true,
+    reservaGold: inteiro(entrada.reservaGold, base.reservaGold || 0, 1e12),
+    limiteDia: inteiro(entrada.limiteDia, base.limiteDia ?? REPOSICAO_PADRAO.limiteDia, 1e12),
+    grupos,
+  };
+  if (r.enabled && !(r.limiteDia > 0)) throw new Error('diga quantos Coins a reposição pode gastar por dia (maior que 0)');
+  if (r.enabled && !Object.values(grupos).some((g) => g.ativo && g.alvo > 0)) throw new Error('marque pelo menos um item para repor');
+  return r;
+}
+
+// Quanto a reposição (loja do NPC) já gastou hoje, pelo livro do dia.
+export function gastoReposicaoHoje(livro) {
+  return (livro && Number(livro.gastoReposicao)) || 0;
+}

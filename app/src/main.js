@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, ipcMain, Notification, dialog, session, safeStorage, Tray, Menu, nativeImage, powerSaveBlocker, net } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, dialog, session, safeStorage, Tray, Menu, nativeImage, powerSaveBlocker, net, screen, WebContentsView } from 'electron';
 import { blindar, ipcSeguro } from './blindagem.js';
 import { carregarConfig, criarConfigInicial, salvarConfig, validarConfig, MAX_CONTAS } from './config.js';
 import { normalizarPerfis, adicionarJogo, adicionarPerfil, adicionarConta, removerConta, removerPerfil, renomear, definirImagem, exemploIntocado, primeiroPerfil, BORDAS_DOCK } from './perfis.js';
@@ -181,7 +181,7 @@ async function acaoLives(id, acao, dados) {
 
 // Sniper do Mercado: orçamento do dia por conta (dados/sniper.json); regras e radar ficam no storage da Rotom.
 const arquivoSniper = () => path.join(pastaDados(), 'sniper.json');
-const ACOES_SNIPER = new Set(['orcamento', 'ligar', 'desligar', 'adicionar', 'remover', 'alternar', 'radar', 'radar-compra', 'radar-reposicao']);
+const ACOES_SNIPER = new Set(['reposicao', 'orcamento', 'ligar', 'desligar', 'adicionar', 'remover', 'alternar', 'radar', 'radar-compra', 'radar-reposicao']);
 
 function carregarOrcamentos(lista = contas) {
   let salvos = {};
@@ -749,6 +749,9 @@ function registrarIpc() {
   });
   tratar('conta:acao', (_e, id, nome) => executarAcao(id, nome));
   tratar('lives:mostrar', () => lives && lives.abrirJanela(true) && true);
+  tratar('painel:abrir', (_e, parte) => abrirJanelaPainel(String(parte || '')));
+  tratar('conta:extensao', (_e, id, qual) => abrirExtensaoDaConta(id, String(qual || '')));
+  tratar('conta:detalhes', (_e, id) => detalhesDaConta(id));
   registrarIpcSkins();
   registrarIpcAjustes();
   registrarIpcPerfis();
@@ -776,6 +779,117 @@ function abrirJanelaCelular() {
   janelaCelular.removeMenu();
   janelaCelular.loadFile(path.join(RAIZ, 'src', 'ui', 'celular.html'));
   janelaCelular.on('closed', () => (janelaCelular = null));
+}
+
+// Janela de página web (painel, extensões) sem a barra de título do Windows. A janela em si é só uma faixa fina no
+// topo (arrastar e os botões do sistema), na cor do topo da página; a página fica numa view logo abaixo, com o
+// tamanho certo (sem mexer no CSS dela, então a rolagem e os layouts de altura cheia continuam iguais).
+const ALTURA_FAIXA = 30;
+// Roda na página: a cor de fundo do que está no topo dela (sobe pelos pais até achar uma cor sólida).
+const COR_DO_TOPO = `(() => {
+  const solida = (c) => c && c !== 'transparent' && !/rgba\\([^)]*,\\s*0\\)$/.test(c);
+  let e = document.elementFromPoint(Math.round(innerWidth / 2), 1);
+  for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (solida(c)) return c; }
+  for (const x of [document.body, document.documentElement]) { const c = x && getComputedStyle(x).backgroundColor; if (solida(c)) return c; }
+  return '';
+})()`;
+function corDoTexto(cor) {
+  const m = String(cor).match(/\d+(\.\d+)?/g);
+  if (!m || m.length < 3) return '#f3eee6';
+  const [r, g, b] = m.map(Number);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1a1714' : '#f3eee6';
+}
+function janelaWebSemBarra({ width, height, title, ses }) {
+  // Tamanho moderado: nunca mais que 80% da área livre da tela onde está o launcher.
+  const area = (janela && !janela.isDestroyed() ? screen.getDisplayMatching(janela.getBounds()) : screen.getPrimaryDisplay()).workAreaSize;
+  width = Math.min(width, Math.round(area.width * 0.8));
+  height = Math.min(height, Math.round(area.height * 0.8));
+  const c = telaSkin.cores || { fundo: '#0c0b0a', barra: '#0c0b0a', texto: '#f3eee6' };
+  const mac = process.platform === 'darwin';
+  const w = new BrowserWindow({
+    width, height, title, parent: janela || undefined, backgroundColor: c.fundo, autoHideMenuBar: true,
+    ...(mac ? { titleBarStyle: 'hiddenInset' } : { titleBarStyle: 'hidden', titleBarOverlay: { color: c.fundo, symbolColor: c.texto, height: ALTURA_FAIXA } }),
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  w.removeMenu();
+  w.on('page-title-updated', (e) => e.preventDefault());
+  // A faixa: uma página vazia que só pinta a cor e deixa arrastar.
+  const pintarFaixa = (cor) => w.webContents.executeJavaScript(`document.documentElement.style.cssText = 'height:100%;margin:0;-webkit-app-region:drag;background:' + ${JSON.stringify(cor)}`).catch(() => {});
+  w.loadURL('about:blank').then(() => pintarFaixa(c.fundo)).catch(() => {});
+  const view = new WebContentsView({ webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  view.setBackgroundColor(c.fundo);
+  w.contentView.addChildView(view);
+  const ajustar = () => {
+    const [lw, la] = w.getContentSize();
+    view.setBounds({ x: 0, y: ALTURA_FAIXA, width: lw, height: Math.max(0, la - ALTURA_FAIXA) });
+  };
+  ajustar();
+  w.on('resize', ajustar);
+  w.on('closed', () => { if (!view.webContents.isDestroyed()) view.webContents.close(); });
+  view.webContents.on('dom-ready', async () => {
+    const cor = (await view.webContents.executeJavaScript(COR_DO_TOPO).catch(() => '')) || c.fundo;
+    if (!/^(#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\))$/i.test(cor) || w.isDestroyed()) return;
+    pintarFaixa(cor);
+    if (!mac && w.setTitleBarOverlay) w.setTitleBarOverlay({ color: cor.startsWith('#') ? cor : rgbParaHex(cor), symbolColor: corDoTexto(cor), height: ALTURA_FAIXA });
+  });
+  w.pagina = view.webContents;
+  return w;
+}
+function rgbParaHex(cor) {
+  const [r, g, b] = (String(cor).match(/\d+(\.\d+)?/g) || [0, 0, 0]).map((n) => Math.max(0, Math.min(255, Math.round(Number(n)))));
+  return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// Janela do painel (o mesmo do celular: automação, Mercado, Torre, extensões) aberta pelo menu da conta.
+// Entra sem pedir a senha: o launcher cria uma sessão do painel e põe o cookie numa sessão só desta janela (na memória).
+const PARTES_PAINEL = new Set(['automacao', 'lives', 'torre', 'mercado', 'extensoes', 'notificacoes', 'app']);
+let painelLocal = null; // servidor do painel (com novaSessao e endereco)
+let janelaPainel = null;
+let tokenPainel = null;
+async function abrirJanelaPainel(parte) {
+  if (!PARTES_PAINEL.has(parte)) throw new Error('parte do painel inválida');
+  if (!painelLocal || !painelLocal.listening) throw new Error('o painel não está rodando neste PC');
+  const url = `${painelLocal.endereco}/app/#mais/${parte}`;
+  if (janelaPainel && !janelaPainel.isDestroyed()) {
+    await janelaPainel.pagina.loadURL(url);
+    return janelaPainel.focus();
+  }
+  const ses = session.fromPartition('painel-launcher'); // sem "persist:": some ao fechar o launcher
+  if (!tokenPainel) tokenPainel = painelLocal.novaSessao();
+  await ses.cookies.set({ url: painelLocal.endereco, name: 'sessao', value: tokenPainel, httpOnly: true, sameSite: 'strict', path: '/' });
+  janelaPainel = janelaWebSemBarra({ width: 460, height: 680, title: 'StonksHUB · Painel', ses });
+  janelaPainel.on('closed', () => (janelaPainel = null));
+  await janelaPainel.pagina.loadURL(url);
+}
+
+// Página de uma extensão da conta (cockpit da Rotom Sniper, menu do Radar) numa janela, na sessão da conta.
+const PAGINAS_EXTENSAO = { rotom: ['cockpit.html', 'Rotom Sniper'], radar: ['popup.html', 'Radar de Mercado'] };
+const janelasExtensao = new Map(); // `${conta}:${ext}` → janela
+function abrirExtensaoDaConta(id, qual) {
+  const conta = acharConta(id);
+  const pagina = PAGINAS_EXTENSAO[qual];
+  if (!pagina) throw new Error('extensão inválida');
+  const extId = conta.extensoes[qual];
+  if (!extId || !conta.view) throw new Error(`a ${pagina[1]} não está carregada nesta conta`);
+  const chave = `${id}:${qual}`;
+  const aberta = janelasExtensao.get(chave);
+  if (aberta && !aberta.isDestroyed()) return aberta.focus();
+  const w = janelaWebSemBarra({ width: qual === 'rotom' ? 980 : 400, height: qual === 'rotom' ? 660 : 600, title: `${pagina[1]} · ${conta.nome}`, ses: conta.view.webContents.session });
+  w.on('closed', () => janelasExtensao.delete(chave));
+  janelasExtensao.set(chave, w);
+  w.pagina.loadURL(`chrome-extension://${extId}/${pagina[0]}`);
+}
+
+// CPU e memória de uma conta (o processo da página do jogo) e as extensões dela, para o menu da conta.
+function detalhesDaConta(id) {
+  const conta = acharConta(id);
+  const pid = conta.view && !conta.view.webContents.isDestroyed() ? conta.view.webContents.getOSProcessId() : null;
+  const p = pid ? app.getAppMetrics().find((m) => m.pid === pid) : null;
+  return {
+    cpu: p && p.cpu ? Math.round(p.cpu.percentCPUUsage / Math.max(1, os.cpus().length)) : null,
+    ramMb: p && p.memory ? Math.round(p.memory.workingSetSize / 1024) : null,
+    extensoes: Object.keys(conta.extensoes || {}),
+  };
 }
 
 async function estadoHub() {
@@ -1016,7 +1130,7 @@ async function principal() {
     }
   }, 60_000);
 
-  const servidorPainel = iniciarPainel({
+  const servidorPainel = (painelLocal = iniciarPainel({
     config,
     pastaDados: pastaDados(),
     pastaPublica: path.join(RAIZ, 'public'),
@@ -1030,7 +1144,7 @@ async function principal() {
     push,
     extensoes,
     segredoInterno,
-  });
+  }));
   try {
     const h = validarHub(config.hub);
     // O repasse do hub só começa depois que o painel subiu de verdade nesta porta.

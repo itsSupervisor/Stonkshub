@@ -19,6 +19,74 @@ async function acaoSniper(contaId, acao, corpo, status) {
   }
 }
 
+// Reposição automática: quando a bola, a poção ou o revive ficam abaixo do mínimo, a Rotom compra na loja do NPC
+// até completar. O launcher desliga quando o gasto do dia chega ao teto.
+const ITENS_REPOSICAO = {
+  bola: ['Pokébolas', [[1, 'Poké Ball', 5], [2, 'Great Ball', 20], [3, 'Super Ball', 50], [4, 'Ultra Ball', 130]]],
+  pocao: ['Poções', [[200, 'Small Potion', 50], [201, 'Great Potion', 150], [202, 'Ultra Potion', 400], [203, 'Hyper Potion', 800], [204, 'Ultimate Potion', 1500], [207, 'Medicine', 500], [70070, 'Golden Potion', 2500]]],
+  revive: ['Revives', [[205, 'Revive', 600], [206, 'Max Revive', 2500]]],
+};
+function blocoReposicao(contaId, status) {
+  const ligar = criar('input', { type: 'checkbox' });
+  const limite = numeroInput('', { min: 1, placeholder: 'ex.: 500000' });
+  const reserva = numeroInput('', { min: 0, placeholder: '0' });
+  const linha = criar('div', { className: 'linha' });
+  const grupos = {};
+  const caixasGrupo = Object.entries(ITENS_REPOSICAO).map(([g, [rotulo, itens]]) => {
+    const ativo = criar('input', { type: 'checkbox' });
+    const item = criar('select', {}, itens.map(([id, nome, preco]) => opcao(String(id), `${nome} · ${fmt(preco)} Coins`)));
+    const min = numeroInput('', { min: 0 });
+    const alvo = numeroInput('', { min: 0 });
+    grupos[g] = { ativo, item, min, alvo };
+    return criar('fieldset', {}, [
+      criar('legend', {}, [criar('label', { className: 'check' }, [ativo, rotulo])]),
+      campo('Item', item),
+      criar('div', { className: 'duas' }, [campo('Comprar quando ficar abaixo de', min), campo('Completar até', alvo)]),
+    ]);
+  });
+  const salvar = criar('button', { type: 'button', className: 'principal', textContent: 'Salvar reposição' });
+  salvar.addEventListener('click', () => {
+    const corpo = { enabled: ligar.checked, limiteDia: limite.value, reservaGold: reserva.value, grupos: {} };
+    for (const [g, x] of Object.entries(grupos)) corpo.grupos[g] = { ativo: x.ativo.checked, id: Number(x.item.value), min: x.min.value, alvo: x.alvo.value };
+    acaoSniper(contaId, 'reposicao', corpo, status);
+  });
+  const caixa = criar('details', { className: 'reposicao' }, [
+    criar('summary', { textContent: 'Reposição automática: comprar bola, poção e revive quando acabar' }),
+    linha,
+    criar('label', { className: 'check' }, [ligar, 'Ligar a reposição automática']),
+    criar('div', { className: 'duas' }, [
+      campo('Teto por dia (Coins)', limite, 'O launcher desliga a reposição quando o gasto do dia chega aqui.'),
+      campo('Nunca deixar o ouro abaixo de', reserva, 'Reserva de Coins que a reposição não toca.'),
+    ]),
+    ...caixasGrupo,
+    criar('p', { className: 'nota', textContent: 'Quem compra é a Rotom Sniper, na loja do NPC do jogo, pelo preço da loja. Cada compra aparece no histórico e conta no gasto do dia.' }),
+    criar('div', { className: 'botoes' }, [salvar]),
+  ]);
+  let preenchido = false;
+  const vivo = (r) => {
+    if (!r) {
+      linha.textContent = 'lendo a Rotom…';
+      return;
+    }
+    linha.innerHTML = r.porRadar
+      ? 'A reposição do <b>Radar de Mercado</b> está ligada: só uma pode repor.'
+      : `<b>${r.ligada ? 'Ligada' : 'Desligada'}</b>${r.desligouPor && !r.ligada ? ' (' + esc(r.desligouPor) + ')' : ''} · gastou hoje <b>${fmt(r.gastoHoje)}</b> de ${fmt(r.config.limiteDia)} Coins`;
+    if (preenchido) return; // não apaga o que a pessoa está digitando
+    preenchido = true;
+    ligar.checked = r.ligada;
+    limite.value = r.config.limiteDia || '';
+    reserva.value = r.config.reservaGold || '';
+    for (const [g, x] of Object.entries(grupos)) {
+      const v = r.config.grupos[g];
+      x.ativo.checked = v.ativo;
+      x.item.value = String(v.id);
+      x.min.value = v.min;
+      x.alvo.value = v.alvo;
+    }
+  };
+  return { caixa, vivo };
+}
+
 function blocoRadar(contaId, cfg, status) {
   const parte = (rotulo, ligado, coins, gemas, extra = []) => {
     const chk = criar('input', { type: 'checkbox', checked: !!ligado });
@@ -103,6 +171,7 @@ function cartaoSniper(c) {
   const salvarOrc = criar('button', { type: 'button', textContent: 'Salvar orçamento' });
   salvarOrc.addEventListener('click', () => acaoSniper(c.id, 'orcamento', { coinsPorDia: coinsDia.value, gemasPorDia: gemasDia.value }, status));
 
+  const reposicao = blocoReposicao(c.id, status);
   const radarLugar = criar('div');
   let radarFeito = false;
   const radarMercado = c.radar && typeof blocoRadarMercado === 'function' ? blocoRadarMercado(c, status) : null;
@@ -123,6 +192,7 @@ function cartaoSniper(c) {
       criar('div', { className: 'duas' }, [campo('Coins por dia', coinsDia), campo('Gemas por dia', gemasDia)]),
       criar('div', { className: 'botoes' }, [salvarOrc]),
     ]),
+    reposicao.caixa,
     blocoNovaRegra(c.id, status),
     criar('fieldset', {}, [criar('legend', { textContent: 'Regras de compra' }), regras]),
     radarLugar,
@@ -135,6 +205,7 @@ function cartaoSniper(c) {
     if (radarMercado) radarMercado.vivo(c2);
     const s = c2.sniper;
     const e = s.estado;
+    reposicao.vivo(e && e.reposicao);
     const ligado = !!(e && e.ligado);
     ligar.dataset.ligado = ligado ? '1' : '0';
     ligar.textContent = ligado ? 'Desligar sniper' : 'Ligar sniper';

@@ -13,6 +13,10 @@ contextBridge.exposeInMainWorld('launcher', {
   zoom: (id, delta) => ipcRenderer.invoke('conta:zoom', id, delta),
   acao: (id, nome) => ipcRenderer.invoke('conta:acao', id, nome),
   mostrarLives: () => ipcRenderer.invoke('lives:mostrar'),
+  // Menu da conta: o painel (Automação, Mercado, Torre...) numa janela, a página de uma extensão da conta e CPU/RAM dela.
+  abrirPainel: (parte) => ipcRenderer.invoke('painel:abrir', parte),
+  abrirExtensao: (id, qual) => ipcRenderer.invoke('conta:extensao', id, qual),
+  detalhesConta: (id) => ipcRenderer.invoke('conta:detalhes', id),
   abrirCelular: () => ipcRenderer.invoke('hub:abrir'),
   hubEstado: () => ipcRenderer.invoke('hub:estado'),
   hubVincular: (codigo) => ipcRenderer.invoke('hub:vincular', codigo),

@@ -12,6 +12,7 @@ import { scriptLimitarFps } from './ajustes.js';
 import { CHAVES_RADAR, contabilizarRadar, validarCompraRadar, validarReposicaoRadar, aplicarNoRadar, precisaGravar, conflitoPokemon, escolhaVazia } from './radar.js';
 import {
   contabilizar, checarOrcamento, montarRegra, montarRadar, slotsUsados, slotsMaximos, validarOrcamento, ORCAMENTO_PADRAO,
+  validarReposicao, gastoReposicaoHoje, REPOSICAO_PADRAO,
 } from './rotom.js';
 
 const ZOOM_MIN = 0.3;
@@ -117,6 +118,15 @@ export class Conta {
     } catch {
       /* primeira vez */
     }
+    // Reposição automática da Rotom (loja do NPC): o teto do dia em Coins fica no launcher; o resto, na Rotom.
+    this.arquivoReposicao = path.join(pastaDados, `${this.id}-reposicao.json`);
+    this.reposicao = { limiteDia: REPOSICAO_PADRAO.limiteDia, desligouPor: null };
+    try {
+      const r = JSON.parse(fs.readFileSync(this.arquivoReposicao, 'utf8'));
+      if (Number.isFinite(r.limiteDia) && r.limiteDia >= 0) this.reposicao.limiteDia = r.limiteDia;
+    } catch {
+      /* primeira vez */
+    }
     // Radar de Mercado: o que o usuário escolheu para ele (compra de Pokémon e reposição na loja).
     this.ponteRadar = null;
     this.arquivoRadar = path.join(pastaDados, `${this.id}-radar.json`);
@@ -192,7 +202,24 @@ export class Conta {
       this.registrar(`sniper desligado: ${ok.motivo}`);
       this.avisar(this, 'Sniper desligado', `${ok.motivo}.`, { notificar: true });
     }
+    // Reposição: desliga quando o gasto do dia na loja do NPC chega ao teto (a Rotom não sabe de teto, só de reserva).
+    const rep = s.rotom_reposicao_config;
+    const gastoRep = gastoReposicaoHoje(livro);
+    if (rep && rep.enabled && gastoRep >= this.reposicao.limiteDia) {
+      await this.ponte().gravar({ rotom_reposicao_config: { ...rep, enabled: false } });
+      rep.enabled = false;
+      this.reposicao.desligouPor = `a reposição já gastou ${gastoRep.toLocaleString('pt-BR')} de ${this.reposicao.limiteDia.toLocaleString('pt-BR')} Coins hoje`;
+      this.registrar(`reposição desligada: ${this.reposicao.desligouPor}`);
+      this.avisar(this, 'Reposição desligada', `${this.reposicao.desligouPor}.`, { notificar: true });
+    }
     this.sniper.estado = {
+      reposicao: {
+        config: validarReposicao({ ...(rep || {}), limiteDia: this.reposicao.limiteDia, enabled: false }),
+        ligada: !!(rep && rep.enabled),
+        gastoHoje: gastoRep,
+        desligouPor: rep && rep.enabled ? null : this.reposicao.desligouPor,
+        porRadar: !!this.radar.escolha.reposicao.ligado,
+      },
       ligado,
       regras,
       config,
@@ -253,6 +280,19 @@ export class Conta {
     const orc = this.sniper.orcamento;
     let msg;
     switch (acao) {
+      case 'reposicao': {
+        // Comprar bola, poção e revive na loja do NPC quando acabam (quem compra é a Rotom).
+        const r = validarReposicao(dados, { ...(s.rotom_reposicao_config || REPOSICAO_PADRAO), limiteDia: this.reposicao.limiteDia });
+        if (r.enabled && this.radar.escolha.reposicao.ligado) throw new Error('a reposição do Radar de Mercado está ligada: desligue-a antes (só uma pode repor)');
+        const gasto = gastoReposicaoHoje(this.sniper.livro);
+        if (r.enabled && gasto >= r.limiteDia) throw new Error(`não liguei: a reposição já gastou ${gasto.toLocaleString('pt-BR')} Coins hoje, o teto é ${r.limiteDia.toLocaleString('pt-BR')}`);
+        await p.gravar({ rotom_reposicao_config: { enabled: r.enabled, reservaGold: r.reservaGold, grupos: r.grupos } });
+        this.reposicao.limiteDia = r.limiteDia;
+        if (r.enabled) this.reposicao.desligouPor = null;
+        fs.writeFileSync(this.arquivoReposicao, JSON.stringify({ limiteDia: r.limiteDia }, null, 2));
+        msg = r.enabled ? `reposição automática ligada (até ${r.limiteDia.toLocaleString('pt-BR')} Coins por dia)` : 'reposição automática desligada';
+        break;
+      }
       case 'ligar': {
         const ok = checarOrcamento(this.sniper.livro, orc, regras, config);
         if (!ok.ok) throw new Error(`não liguei: ${ok.motivo}`);

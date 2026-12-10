@@ -263,3 +263,8 @@ code.chave { user-select: all; word-break: break-all; }
 .apoio-anunciar li + li { margin-top: 4px; }
 .vitrine-rotulo { display: flex; justify-content: space-between; align-items: baseline; }
 .vitrine-anunciar { color: var(--accent-text); text-decoration: none; letter-spacing: 0; text-transform: none; font-weight: 500; }
+
+/* Com mouse (PC, janela do launcher) não dá para arrastar para o lado: as abas quebram linha e aparecem todas. */
+@media (pointer: fine) {
+  .sub { flex-wrap: wrap; overflow-x: visible; }
+}
