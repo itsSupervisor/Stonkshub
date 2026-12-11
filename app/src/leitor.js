@@ -148,8 +148,8 @@ export function lerTelaDoJogo(nomesDosDrops) {
     const caixa = $('#' + id);
     if (!caixa || typeof caixa.querySelectorAll !== 'function') return null;
     const itens = [...caixa.querySelectorAll('.auto-chip')].map((b) => ({
-      nome: (b.title || '').replace(/s*[—-]s*acabous*$/i, '').trim(),
-      qtd: Number(((b.querySelector('.q') || {}).textContent || '').replace(/D/g, '')) || 0,
+      nome: (b.title || '').replace(/\s*[—-]\s*acabou\s*$/i, '').trim(),
+      qtd: Number(((b.querySelector('.q') || {}).textContent || '').replace(/\D/g, '')) || 0,
       usar: b.classList.contains('on'),
     }));
     if (!itens.length) return null;

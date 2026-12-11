@@ -210,3 +210,31 @@ test('leitor: ouro, diamantes e gemas dos campos do treinador, mesmo com o paine
     globalThis.window = antes.window;
   }
 });
+
+test('leitor: estoque de poções e revives com ponto de milhar ("21.498") vira 21498', async () => {
+  const chip = (title, q, on = true) => ({ title, classList: { contains: (c) => c === 'on' && on }, querySelector: () => ({ textContent: q }) });
+  const caixas = {
+    'auto-potion-opts': [chip('Ultra Potion', '21.498'), chip('Hyper Potion — acabou', '0', false)],
+    'auto-revive-opts': [chip('Revive', '2.999')],
+  };
+  const antes = { document: globalThis.document, window: globalThis.window };
+  globalThis.window = {};
+  globalThis.document = {
+    body: { innerText: '', children: [] },
+    querySelector: (sel) => {
+      const id = sel.startsWith('#') ? sel.slice(1) : null;
+      if (id && caixas[id]) return { querySelectorAll: () => caixas[id] };
+      return null;
+    },
+    querySelectorAll: () => [],
+  };
+  try {
+    const l = lerTelaDoJogo([]);
+    assert.equal(l.estoque.pocoes, 21498);
+    assert.equal(l.estoque.revives, 2999);
+    assert.equal(l.estoque.itens[1].nome, 'Hyper Potion');
+  } finally {
+    globalThis.document = antes.document;
+    globalThis.window = antes.window;
+  }
+});
