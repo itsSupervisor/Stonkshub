@@ -178,8 +178,10 @@ export async function rankingHunt() {
   try {
     const jogo = await P.carregarJogo();
     const pk = P.calculo.pkAtivo();
-    const op = { ...P.calculo.opcoes(), soLiberadas: true };
-    delete op.regiao;
+    // A automação decide pelos filtros dela, não pelo que está escolhido na janela da /hunt: todas as regiões, só as
+    // hunts liberadas, com poção. Da /hunt vem só o que é estado do jogo (a tipagem do dia).
+    const daTela = P.calculo.opcoes() || {};
+    const op = { ordem: 'xp', soLiberadas: true, comPocao: true, tipoDoDia: daTela.tipoDoDia ?? null };
     const r = P.engine.analisar(pk, P.calculo.contexto(jogo, pk), op);
     const linhas = r.linhas
       .filter((l) => l.liberada && !l.inviavel)
