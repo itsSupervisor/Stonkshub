@@ -30,3 +30,19 @@ test('modo do jogo: o script não abre as Configurações se o jogo já está no
   assert.deepEqual({ ...r }, { ok: true, mudou: false, modo: 'ultra' });
   assert.equal(cliques, 0);
 });
+
+test('modo do jogo: diz quando o jogo guardou o Ultra mas não abriu a tela do Ultra', async () => {
+  const ls = { 'cfg-economia': '0', 'cfg-ultra': '1' };
+  const classes = new Set();
+  const ctx = {
+    localStorage: { getItem: (k) => ls[k] ?? null },
+    document: { getElementById: () => ({ click: () => {} }), documentElement: { classList: { contains: (c) => classes.has(c) } } },
+    setTimeout,
+  };
+  const fora = await vm.runInNewContext(scriptModoDoJogo('ultra'), ctx);
+  assert.equal(fora.ok, true);
+  assert.match(fora.foraDaTela, /não abriu a tela do Ultra/);
+  classes.add('modo-ultra');
+  const dentro = await vm.runInNewContext(scriptModoDoJogo('ultra'), ctx);
+  assert.equal(dentro.foraDaTela, undefined);
+});

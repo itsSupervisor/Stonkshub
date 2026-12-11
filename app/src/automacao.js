@@ -35,6 +35,11 @@ export const REGRAS_PADRAO = Object.freeze({
 
   pararDeUparNoNivel: null, // chegou nesse nível → não upa mais
   intervaloMinimoMinutos: 10, // no máximo uma troca de hunt a cada N minutos
+
+  // Boost dos Atrasados (o "bônus de novato" da loja: XP ×500 até o nv 3000, ×10 até o alvo). Com ele ligado, a conta
+  // upa sempre e troca de hunt com mais frequência: o nível sobe rápido e a melhor hunt muda junto.
+  uparNoAtrasados: true,
+  intervaloAtrasadosMinutos: 3,
 });
 
 // Outlands: número → nível mínimo do treinador (lido do mapa do jogo em 08/12/2026, v1.528.12).
@@ -87,6 +92,8 @@ export function validarRegras(entrada = {}) {
   r.prioridadeBonus = umDe(entrada.prioridadeBonus, ['shiny', 'upar'], 'shiny');
   r.pararDeUparNoNivel = num(entrada.pararDeUparNoNivel, 1, 10_000_000, null);
   r.intervaloMinimoMinutos = num(entrada.intervaloMinimoMinutos, 2, 24 * 60, REGRAS_PADRAO.intervaloMinimoMinutos);
+  r.uparNoAtrasados = entrada.uparNoAtrasados !== false;
+  r.intervaloAtrasadosMinutos = num(entrada.intervaloAtrasadosMinutos, 2, 60, REGRAS_PADRAO.intervaloAtrasadosMinutos);
   return r;
 }
 
@@ -110,6 +117,12 @@ export function decidir(leitura, regras, ctx = {}) {
   const nivel = leitura.treinador && leitura.treinador.nivel;
   const restante = (obj) => Math.max(0, (regras[`horas${obj[0].toUpperCase()}${obj.slice(1)}`] || 0) * 60 - uso[obj]);
   const podeUpar = !(regras.pararDeUparNoNivel && nivel != null && nivel >= regras.pararDeUparNoNivel);
+
+  // 0) Boost dos Atrasados: enquanto durar, upar ganha de tudo (é para isso que ele foi comprado).
+  const at = ctx.atrasados;
+  if (regras.uparNoAtrasados && at && at.ativo && podeUpar) {
+    return { alvo: 'upar', atrasados: true, motivo: `Boost dos Atrasados: XP ×${at.mult} até o nv ${at.alvo}` };
+  }
 
   // 1) Bônus de XP
   const ev = leitura.evento;

@@ -183,3 +183,30 @@ test('instalado: config.json nasce do exemplo com senha aleatória e não é sob
   assert.equal(carregarConfig(pasta).painel.senha, 'senha-aleatoria-de-teste-123');
   fs.rmSync(pasta, { recursive: true, force: true });
 });
+
+test('leitor: ouro, diamantes e gemas dos campos do treinador, mesmo com o painel escondido (Economia e Ultra)', async () => {
+  const campos = { 'tr-gold': '26.114', 'tr-diamantes': '1', 'tr-gemas': '227', 'tr-level': '633' };
+  const antes = { document: globalThis.document, window: globalThis.window };
+  globalThis.window = {};
+  globalThis.document = {
+    body: { innerText: 'MODO ECONOMIA\nLUCRO LÍQUIDO\n32.298\n1.086.611/h\n−5.460 em gastos', children: [] },
+    documentElement: { classList: { contains: () => false } },
+    querySelector: (sel) => {
+      if (sel === 'body') return globalThis.document.body;
+      const id = sel.startsWith('#') ? sel.slice(1) : null;
+      return id && campos[id] ? { textContent: campos[id], innerText: campos[id] } : null;
+    },
+    querySelectorAll: () => [],
+  };
+  try {
+    const l = lerTelaDoJogo([]);
+    assert.equal(l.treinador.ouro, 26114);
+    assert.equal(l.treinador.gemas, 227);
+    assert.equal(l.treinador.diamantes, 1);
+    assert.equal(l.treinador.nivel, 633);
+    assert.deepEqual(l.ouro, { total: 32298, porHora: 1086611 });
+  } finally {
+    globalThis.document = antes.document;
+    globalThis.window = antes.window;
+  }
+});

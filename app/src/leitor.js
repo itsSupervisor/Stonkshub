@@ -70,6 +70,27 @@ export function lerTelaDoJogo(nomesDosDrops) {
       gemas: valorSeNumero(seguintes[2]),
     };
   }
+  // Nos modos Economia e Ultra o painel do treinador some da tela, mas o jogo continua escrevendo ouro, diamantes e
+  // gemas nos mesmos campos (#tr-gold, #tr-diamantes, #tr-gemas; v1.540.6). Sem eles, vale o estado que a /hunt já
+  // guarda (eu.gold, eu.diamonds, eu.orbs, eu.level). Nada de chamar o servidor.
+  {
+    const doCampo = (id) => {
+      const t = (($('#' + id) || {}).textContent || '').trim();
+      return /^[\d.]+$/.test(t) ? numero(t) : null;
+    };
+    let eu = null;
+    try {
+      const P = window.__pokeidleHunt;
+      eu = P && P.calculo && P.calculo.eu ? P.calculo.eu() : null;
+    } catch (e) { eu = null; }
+    const doEstado = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+    const t = treinador || { nome: null, nivel: null, xp: null, ouro: null, diamantes: null, gemas: null };
+    if (t.ouro == null) t.ouro = doCampo('tr-gold') ?? doEstado(eu && eu.gold);
+    if (t.diamantes == null) t.diamantes = doCampo('tr-diamantes') ?? doEstado(eu && eu.diamonds);
+    if (t.gemas == null) t.gemas = doCampo('tr-gemas') ?? doEstado(eu && eu.orbs);
+    if (t.nivel == null) t.nivel = doCampo('tr-level') ?? doEstado(eu && eu.level);
+    if (t.ouro != null || t.gemas != null || t.nivel != null) treinador = t;
+  }
 
   // Hunt: "Numel · nível 500" ou "Ancient Pupitar · Outland 3 · nível 150"
   let hunt = null;
@@ -162,7 +183,8 @@ export function lerTelaDoJogo(nomesDosDrops) {
     premioDoPasse: temClasse('#btn-passe', 'tem-premio'),
     xpTreinador: parValor('XP treinador'),
     xpPokemon: parValor('XP pok[eé]mon'),
-    ouro: parValor('Gold') || parValor('Ouro'),
+    // Ultra: "Gold"; Economia: "Lucro líquido" (o ouro da sessão menos o gasto, com o /h logo abaixo).
+    ouro: parValor('Gold') || parValor('Ouro') || parValor('Lucro l[íi]quido'),
     abates: parValor('Abates'),
     capturas: parValor('Capturas'),
     drops,

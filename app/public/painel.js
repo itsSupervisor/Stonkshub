@@ -256,6 +256,12 @@ function formularioAutomacao(c) {
 
   const pararNivel = numeroInput(r.pararDeUparNoNivel, { min: 1, placeholder: 'sem limite' });
   const intervalo = numeroInput(r.intervaloMinimoMinutos, { min: 2 });
+  const uparAtrasados = criar('input', { type: 'checkbox', checked: r.uparNoAtrasados !== false });
+  const intervaloAtrasados = numeroInput(r.intervaloAtrasadosMinutos ?? 3, { min: 2, max: 60 });
+  const at = c.automacao && c.automacao.bonus && c.automacao.bonus.atrasados;
+  const estadoAtrasados = at && at.ativo
+    ? `Ligado nesta conta: XP ×${at.mult} até o nv ${Number(at.alvo).toLocaleString('pt-BR')} (agora no nv ${Number(at.nivel).toLocaleString('pt-BR')}).`
+    : at && at.alvo ? `Terminou: a conta já passou do nv ${Number(at.alvo).toLocaleString('pt-BR')}.` : 'Não está ligado nesta conta agora.';
   const status = criar('span', { className: 'status' });
   const salvar = criar('button', { type: 'submit', className: 'principal', textContent: 'Salvar filtros' });
 
@@ -289,6 +295,14 @@ function formularioAutomacao(c) {
       ]),
     ]),
     criar('fieldset', {}, [
+      criar('legend', { textContent: 'Boost dos Atrasados (bônus de novato da loja)' }),
+      criar('p', { className: 'nota', textContent: 'Com o boost ligado, a conta upa sempre e troca para a hunt de mais XP/h com mais frequência: o nível sobe rápido e a melhor hunt muda junto. Precisa da automação Ligada e de "Trocar a hunt sozinho". ' + estadoAtrasados }),
+      criar('div', { className: 'duas' }, [
+        criar('label', { className: 'check' }, [uparAtrasados, 'Upar o tempo todo enquanto o boost durar']),
+        campo('Durante o boost, uma troca a cada (min)', intervaloAtrasados, 'mínimo 2'),
+      ]),
+    ]),
+    criar('fieldset', {}, [
       criar('legend', { textContent: 'Limites' }),
       criar('div', { className: 'duas' }, [campo('Parar de upar no nível', pararNivel), campo('No máximo uma troca a cada (min)', intervalo)]),
     ]),
@@ -319,6 +333,8 @@ function formularioAutomacao(c) {
         estrategiaUpar: estrategia.value,
         pararDeUparNoNivel: pararNivel.value === '' ? null : pararNivel.value,
         intervaloMinimoMinutos: intervalo.value,
+        uparNoAtrasados: uparAtrasados.checked,
+        intervaloAtrasadosMinutos: intervaloAtrasados.value,
       };
       await api(`/api/contas/${encodeURIComponent(c.id)}/automacao`, { method: 'POST', body: JSON.stringify(corpo) });
       status.textContent = 'Salvo.';

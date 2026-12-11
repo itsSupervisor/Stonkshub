@@ -165,3 +165,28 @@ test('cota e padrão de shiny', () => {
   const r = { melhores: { shiny: { slug: 'abra', nome: 'Abra', regiao: 'kanto' } } };
   assert.deepEqual(escolherHunt('shiny', r, 4000, regras()), { regiao: 'kanto', slug: 'abra', nome: 'Abra' });
 });
+
+test('Boost dos Atrasados: upa sempre enquanto durar, com o intervalo dele', () => {
+  const regras = validarRegras({ ativa: true, modo: 'trocar', padrao: 'farm' });
+  assert.equal(regras.uparNoAtrasados, true);
+  assert.equal(regras.intervaloAtrasadosMinutos, 3);
+  const leitura = { estado: 'jogando', treinador: { nivel: 40 } };
+  const ativo = { ativo: true, alvo: 2400, nivel: 40, mult: 500 };
+  const d = decidir(leitura, regras, { agora: brt(9, 12), atrasados: ativo });
+  assert.equal(d.alvo, 'upar');
+  assert.equal(d.atrasados, true);
+  assert.match(d.motivo, /×500 até o nv 2400/);
+  // Ganha até do bônus de shiny
+  const comShiny = decidir(leitura, regras, { agora: brt(9, 12), atrasados: ativo, bonusShiny: { mult: 3, restaMin: 60 } });
+  assert.equal(comShiny.alvo, 'upar');
+  // Desligado na regra, terminado ou com "parar de upar no nível": segue o resto das regras
+  assert.equal(decidir(leitura, validarRegras({ ativa: true, padrao: 'farm', uparNoAtrasados: false }), { agora: brt(9, 12), atrasados: ativo }).alvo, 'farm');
+  assert.equal(decidir(leitura, regras, { agora: brt(9, 12), atrasados: { ativo: false, alvo: 30, nivel: 40 } }).alvo, 'farm');
+  assert.equal(decidir(leitura, validarRegras({ ativa: true, padrao: 'farm', pararDeUparNoNivel: 30 }), { agora: brt(9, 12), atrasados: ativo }).alvo, 'farm');
+  // Intervalo: mínimo 2, máximo 60
+  assert.equal(validarRegras({ intervaloAtrasadosMinutos: 1 }).intervaloAtrasadosMinutos, 2);
+  assert.equal(validarRegras({ intervaloAtrasadosMinutos: 500 }).intervaloAtrasadosMinutos, 60);
+  const regrasTroca = { ...regras, intervaloMinimoMinutos: regras.intervaloAtrasadosMinutos };
+  assert.equal(podeTrocar({ ultimaTrocaEm: 0, agora: 3 * 60_000, regras: regrasTroca }), true);
+  assert.equal(podeTrocar({ ultimaTrocaEm: 0, agora: 2 * 60_000, regras: regrasTroca }), false);
+});

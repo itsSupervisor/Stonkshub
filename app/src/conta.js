@@ -395,7 +395,10 @@ export class Conta {
 
   async atualizarRanking(leitura) {
     const nivel = leitura.treinador && leitura.treinador.nivel;
-    if (this.ranking && Date.now() - this.rankingEm < RANKING_VALE_MS && nivel === this.rankingNivel) return;
+    // Refaz quando passa o prazo ou quando o nível muda (no máximo uma vez por minuto: com o Boost dos Atrasados o
+    // nível sobe a cada leitura e o ranking não precisa ser refeito toda vez).
+    const idade = Date.now() - this.rankingEm;
+    if (this.ranking && idade < RANKING_VALE_MS && (nivel === this.rankingNivel || idade < 60_000)) return;
     const wc = this.webContents;
     if (!wc) return;
     const r = await comLimite(wc.executeJavaScript(scriptRankingHunt(), true), 20_000, 'a /hunt demorou demais');
@@ -431,6 +434,7 @@ export class Conta {
       uso: this.uso,
       bonusXp: this.ranking && this.ranking.bonusXp,
       bonusShiny: this.bonusJogo && this.bonusJogo.ok ? this.bonusJogo.shiny : null,
+      atrasados: this.bonusJogo && this.bonusJogo.ok ? this.bonusJogo.atrasados : null,
     });
     const nivel = leitura.treinador && leitura.treinador.nivel;
     const destino = d.alvo ? escolherHunt(d.alvo, this.ranking, nivel, this.regras) : null;
@@ -463,11 +467,13 @@ export class Conta {
     }
 
     const agora = Date.now();
-    if (!podeTrocar({ ultimaTrocaEm: this.ultimaTrocaEm, agora, regras: this.regras })) return;
+    // Com o Boost dos Atrasados o nível sobe rápido e a melhor hunt muda junto: troca com o intervalo dele.
+    const regrasDaTroca = d.atrasados ? { ...this.regras, intervaloMinimoMinutos: this.regras.intervaloAtrasadosMinutos } : this.regras;
+    if (!podeTrocar({ ultimaTrocaEm: this.ultimaTrocaEm, agora, regras: regrasDaTroca })) return;
     this.ultimaTrocaEm = agora;
     const wc = this.webContents;
     if (!wc) return;
-    const r = await comLimite(wc.executeJavaScript(scriptIrParaHunt(destino), true), 30_000, 'a troca de hunt demorou demais');
+    const r = await comLimite(wc.executeJavaScript(scriptIrParaHunt(destino), true), 100_000, 'a troca de hunt demorou demais');
     if (r && r.ok) {
       this.destinoAtual = chave;
       this.registrar(`foi ${NOME_OBJETIVO[d.alvo]} em ${ondeVai} (${d.motivo}) — ${r.motivo}`);
@@ -486,6 +492,8 @@ export class Conta {
     this.modoJogo = modo || '';
     this.modoPendente = !!this.modoJogo;
     this.modoFalhas = 0;
+    this.modoRetentarEm = null;
+    this.modoForaAvisado = null;
   }
 
   // Logo depois do clique: aplica já, se a conta estiver jogando e livre (senão fica para a próxima rodada).
@@ -500,15 +508,31 @@ export class Conta {
   }
 
   async aplicarModoJogo(wc = this.webContents) {
+    // Depois de três falhas seguidas, espera 5 minutos e tenta de novo (antes desistia até o próximo clique).
+    if (!this.modoPendente && this.modoJogo && this.modoRetentarEm && Date.now() >= this.modoRetentarEm) {
+      this.modoRetentarEm = null;
+      this.modoPendente = true;
+      this.modoFalhas = 0;
+    }
     if (!this.modoPendente || !wc) return;
     const r = await comLimite(wc.executeJavaScript(scriptModoDoJogo(this.modoJogo), true), 20_000, 'a troca de modo demorou demais').catch((e) => ({ ok: false, motivo: String(e.message || e) }));
     if (r && r.ok) {
       this.modoPendente = false;
+      this.modoForaDaTela = r.foraDaTela || null;
       if (r.mudou) this.registrar(`modo do jogo: ${this.modoJogo}`);
+      if (r.foraDaTela) {
+        if (this.modoForaAvisado !== r.foraDaTela) this.registrar(`modo do jogo: ${r.foraDaTela}`);
+        if (this.modoForaAvisado !== r.foraDaTela) this.avisar(this, 'O modo do jogo não entrou', `${r.foraDaTela}. Abra a conta e veja se o jogo pede alguma escolha (visual, time).`, { notificar: false });
+        this.modoForaAvisado = r.foraDaTela;
+        this.modoRetentarEm = Date.now() + 5 * 60_000;
+      }
     } else {
-      // Três tentativas (uma por rodada); depois desiste até o próximo clique, para não ficar abrindo as Configurações.
+      // Três tentativas (uma por rodada); depois espera 5 minutos, para não ficar abrindo as Configurações sem parar.
       this.modoFalhas = (this.modoFalhas || 0) + 1;
-      if (this.modoFalhas >= 3) this.modoPendente = false;
+      if (this.modoFalhas >= 3) {
+        this.modoPendente = false;
+        this.modoRetentarEm = Date.now() + 5 * 60_000;
+      }
       this.registrar(`não consegui trocar o modo do jogo: ${String((r && r.motivo) || 'sem resposta').slice(0, 150)}`);
     }
   }
@@ -545,7 +569,7 @@ export class Conta {
     let volta = '';
     if (!(this.regras.ativa && this.regras.modo === 'trocar') && voltar && voltar.slug) {
       const wc = this.webContents;
-      const r = wc ? await comLimite(wc.executeJavaScript(scriptIrParaHunt(voltar), true), 30_000, 'a volta para a hunt demorou demais').catch((e) => ({ ok: false, motivo: e.message })) : null;
+      const r = wc ? await comLimite(wc.executeJavaScript(scriptIrParaHunt(voltar), true), 100_000, 'a volta para a hunt demorou demais').catch((e) => ({ ok: false, motivo: e.message })) : null;
       volta = r && r.ok ? ` Voltou para ${voltar.nome || voltar.slug}.` : ` Não consegui voltar para a hunt: ${(r && r.motivo) || 'conta fechada'}.`;
     } else if (!(this.regras.ativa && this.regras.modo === 'trocar')) {
       volta = ' Não guardei a hunt de antes: leve a conta de volta para a hunt.';
@@ -779,6 +803,7 @@ export class Conta {
         ESPERA_LEITURA_MS,
         'a leitura da tela demorou demais'
       );
+      this.estimarOuroPorHora(leitura);
       this.ultimaLeitura = leitura;
       this.ultimoErro = null;
       if (leitura.estado === 'jogando') {
@@ -867,6 +892,19 @@ export class Conta {
     await this.automatizar(leitura);
   }
 
+  // No modo Normal o jogo não mostra o ouro da sessão: o launcher mede quanto o ouro do treinador subiu desde que
+  // começou a olhar. Se o ouro cair (compra), recomeça a conta dali. Só mostra depois de 5 minutos de medida.
+  estimarOuroPorHora(leitura) {
+    if (!leitura || leitura.estado !== 'jogando' || (leitura.ouro && leitura.ouro.porHora != null)) return;
+    const ouro = leitura.treinador && leitura.treinador.ouro;
+    if (ouro == null) return;
+    const agora = Date.now();
+    if (!this.ouroBase || ouro < this.ouroBase.ouro) this.ouroBase = { ouro, em: agora };
+    const horas = (agora - this.ouroBase.em) / 3_600_000;
+    if (horas < 5 / 60) return;
+    leitura.ouro = { total: (leitura.ouro && leitura.ouro.total) ?? null, porHora: Math.round((ouro - this.ouroBase.ouro) / horas), medido: true };
+  }
+
   gravarHistoricoSePreciso(leitura) {
     const intervalo = (this.config.gravarHistoricoACadaMinutos || 5) * 60_000;
     if (leitura.estado !== 'jogando' || Date.now() - this.ultimoHistorico < intervalo) return;
@@ -905,7 +943,7 @@ export class Conta {
         objetivoAtual: this.objetivoAtual,
         uso: { upar: Math.round(this.uso.upar), farm: Math.round(this.uso.farm), ouro: Math.round(this.uso.ouro), shiny: Math.round(this.uso.shiny || 0) },
         bonus: this.bonusJogo && this.bonusJogo.ok
-          ? { shiny: this.bonusJogo.shiny, captura: this.bonusJogo.captura, xpLives: this.bonusJogo.xpLives }
+          ? { shiny: this.bonusJogo.shiny, captura: this.bonusJogo.captura, xpLives: this.bonusJogo.xpLives, atrasados: this.bonusJogo.atrasados || null }
           : null,
         ranking: this.ranking
           ? { em: this.rankingEm, pokemon: this.ranking.pokemon, bonusXp: this.ranking.bonusXp, melhores: this.ranking.melhores }

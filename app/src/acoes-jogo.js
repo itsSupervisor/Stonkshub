@@ -68,25 +68,41 @@ export async function irParaHunt(alvo) {
       return { ok: true, jaEstava: true, motivo: 'já estava nessa hunt' };
     }
 
+    // O jogo só deixa trocar de hunt fora de combate ("Em combate — espere 3s sem tomar nem dar dano") e alguns
+    // segundos depois de entrar numa área: caçando, essa janela abre entre as ondas. Por isso tenta de novo por até
+    // ~75 s, como um jogador que clica até passar. Com a tela estreita (o jogo vira a versão de celular, abaixo de
+    // 720 px), clicar na linha só abre a ficha da hunt: a troca é no botão "Caçar" da ficha (#hunt-analyser .ha-cacar).
     // A lista pode ser redesenhada depois de trocar a região ou a Outland: procura a linha de novo a cada tentativa
     // e só dá a troca como feita quando a hunt na tela mudar.
-    for (let tentativa = 1; tentativa <= 2; tentativa++) {
-      await espera(500);
-      const linha = await aguardar(() => document.querySelector(`button.ml-linha[data-slug="${alvo.slug}"]`));
-      if (!linha) return fechar(), { ok: false, motivo: `não achei a área ${alvo.slug}` };
-      if (linha.getAttribute('aria-disabled') === 'true') return fechar(), { ok: false, motivo: `a área ${alvo.slug} está travada` };
-      linha.click();
-      if (await aguardar(naHuntCerta, 8000)) {
-        fechar();
-        return { ok: true, jaEstava: false, motivo: `hunt trocada (tentativa ${tentativa})` };
-      }
+    const fim = Date.now() + 75_000;
+    let tentativa = 0;
+    let bloqueio = '';
+    while (Date.now() < fim) {
+      tentativa++;
       if (!visivel(document.querySelector('#modal-fechar'))) {
         document.querySelector('button[data-modal="mapa"]').click();
         await espera(1000);
       }
+      const linha = await aguardar(() => document.querySelector(`button.ml-linha[data-slug="${alvo.slug}"]`));
+      if (!linha) return fechar(), { ok: false, motivo: `não achei a área ${alvo.slug}` };
+      if (linha.getAttribute('aria-disabled') === 'true') return fechar(), { ok: false, motivo: `a área ${alvo.slug} está travada` };
+      linha.click();
+      await espera(400);
+      const cacar = document.querySelector('#hunt-analyser .ha-cacar');
+      if (visivel(cacar)) {
+        if (cacar.disabled) return fechar(), { ok: false, motivo: `a área ${alvo.slug} está travada para o nível atual` };
+        cacar.click();
+      }
+      if (await aguardar(naHuntCerta, 2500)) {
+        fechar();
+        return { ok: true, jaEstava: false, motivo: `hunt trocada (tentativa ${tentativa})` };
+      }
+      const aviso = [...document.querySelectorAll('.toast, #toast, [class*="toast"]')].map((t) => (t.textContent || '').trim()).find((t) => /espere|wait|espera/i.test(t));
+      if (aviso) bloqueio = aviso.slice(0, 120);
+      await espera(1200);
     }
     fechar();
-    return { ok: false, motivo: 'cliquei na área, mas a hunt não mudou' };
+    return { ok: false, motivo: `cliquei na área por 75 s, mas a hunt não mudou${bloqueio ? ` (o jogo disse: ${bloqueio})` : ''}` };
   } catch (erro) {
     fechar();
     return { ok: false, motivo: String((erro && erro.message) || erro) };
@@ -243,7 +259,15 @@ export async function bonusJogo() {
     restaMin: lista.length ? Math.max(...lista.map((f) => f.ate - agora)) / 60000 : 0,
     fontes: lista,
   });
-  return { ok: true, agora, shiny: resumo(fontes.shiny), captura: resumo(fontes.captura), xpLives: resumo(fontes.xp), lives };
+  // Boost dos Atrasados (o "bônus de novato" da loja): eu.loja.atrasados.alvo é o nível em que ele acaba; vale enquanto o
+  // treinador estiver abaixo dele. XP ×500 até o nv 3000 e ×10 depois (shared/boost-atrasados.mjs do jogo, v1.540.6).
+  const at = eu.loja && eu.loja.atrasados;
+  const nivelAgora = Math.floor(Number(eu.level)) || 0;
+  const alvoAt = at ? Math.floor(Number(at.alvo)) || 0 : 0;
+  const atrasados = alvoAt > nivelAgora
+    ? { ativo: true, alvo: alvoAt, nivel: nivelAgora, mult: Number(at.mult) > 1 ? Number(at.mult) : nivelAgora < 3000 ? 500 : 10 }
+    : { ativo: false, alvo: alvoAt || null, nivel: nivelAgora };
+  return { ok: true, agora, shiny: resumo(fontes.shiny), captura: resumo(fontes.captura), xpLives: resumo(fontes.xp), lives, atrasados };
 }
 
 export function scriptBonusJogo() {
@@ -414,8 +438,19 @@ export async function modoDoJogo(alvo) {
   const ler = () => ({ economia: localStorage.getItem('cfg-economia') === '1', ultra: localStorage.getItem('cfg-ultra') === '1' });
   const quer = { economia: alvo === 'economia', ultra: alvo === 'ultra' };
   const igual = (m) => m.ultra === quer.ultra && (quer.ultra || m.economia === quer.economia);
+  // O jogo só mostra o Ultra numa conta pronta para ele (visual escolhido e pokémon no time); senão guarda a escolha e
+  // segue na tela normal. A classe "modo-ultra" / "modo-economia" no <html> diz o que está na tela de verdade.
+  const naTela = () => {
+    const c = document.documentElement && document.documentElement.classList;
+    if (!c) return true; // sem como saber: não acusa
+    if (quer.ultra) return c.contains('modo-ultra');
+    return !c.contains('modo-ultra') && c.contains('modo-economia') === quer.economia;
+  };
+  const resposta = (mudou) => (naTela()
+    ? { ok: true, mudou, modo: alvo }
+    : { ok: true, mudou, modo: alvo, foraDaTela: quer.ultra ? 'o jogo guardou o Ultra, mas não abriu a tela do Ultra nesta conta' : 'o jogo guardou o modo, mas a tela não mudou' });
   const antes = ler();
-  if (igual(antes)) return { ok: true, mudou: false, modo: alvo };
+  if (igual(antes)) return resposta(false);
   const cfg = document.getElementById('btn-config');
   if (!cfg) return { ok: false, motivo: 'não achei o botão de Configurações do jogo' };
   cfg.click();
@@ -433,7 +468,7 @@ export async function modoDoJogo(alvo) {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await espera(500);
   const depois = ler();
-  return igual(depois) ? { ok: true, mudou: true, modo: alvo } : { ok: false, motivo: 'o jogo não aceitou a troca', antes, depois };
+  return igual(depois) ? resposta(true) : { ok: false, motivo: 'o jogo não aceitou a troca', antes, depois };
 }
 
 export const MODOS_JOGO = ['normal', 'economia', 'ultra'];
