@@ -14,7 +14,7 @@ import { Lives } from './lives.js';
 // Aviso de memória: acima disso (% da RAM do PC em uso), o launcher avisa e diz quanto é dele.
 const AVISO_RAM_PC = 85;
 import { Extensoes } from './extensoes.js';
-import { validarAjustes, carregarAjustes, salvarAjustes, fpsAgora, contasParaRecarregar, FPS, RECARGA_HORAS } from './ajustes.js';
+import { validarAjustes, carregarAjustes, salvarAjustes, fpsAgora, contasParaRecarregar, FPS, RECARGA_HORAS, VOLTAR_MINUTOS } from './ajustes.js';
 import { Skins, paraTela, escreverArquivoSkin, lerImagem, CORES, ESTILOS, FONTES, ENFEITES, MAX_IMAGEM_SKIN, MAX_IMAGEM_PEQUENA, MAX_ARQUIVO_SKIN } from './skins.js';
 import { validarLives } from './lives-regras.js';
 import { validarTorre, nomeDoAlvo } from './torre.js';
@@ -446,6 +446,7 @@ function criarConta(def) {
   const c = new Conta(def, config.jogos.find((j) => j.id === def.jogo), config, pastaDados(), avisar);
   c.perfil = def.perfil;
   c.definirModoJogo(ajustes && ajustes.modoJogo);
+  c.voltarSozinhoMin = () => (ajustes ? ajustes.voltarSozinhoMin : 0);
   return c;
 }
 
@@ -994,7 +995,7 @@ function abrirJanelaAjustes() {
 }
 
 function registrarIpcAjustes() {
-  const ler = () => ({ ajustes, fps: FPS, recarga: RECARGA_HORAS });
+  const ler = () => ({ ajustes, fps: FPS, recarga: RECARGA_HORAS, voltar: VOLTAR_MINUTOS });
   tratar('ajustes:abrir', () => abrirJanelaAjustes());
   tratar('ajustes:ler', () => ler());
   tratar('ajustes:salvar', (_e, novos) => {

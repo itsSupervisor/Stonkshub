@@ -40,10 +40,20 @@ function desenhar(r) {
       return o;
     }),
   );
+  $('voltar').replaceChildren(
+    ...(r.voltar || []).map((m) => {
+      const o = document.createElement('option');
+      o.value = String(m);
+      o.textContent = m ? `Depois de ${m} min` : 'Nunca (pergunta)';
+      o.selected = a.voltarSozinhoMin === m;
+      return o;
+    }),
+  );
 }
 
 for (const inp of document.querySelectorAll('input[data-a]')) inp.addEventListener('change', () => salvar({ [inp.dataset.a]: inp.checked }));
 $('recarga').addEventListener('change', () => salvar({ recarregarHoras: Number($('recarga').value) }));
+$('voltar').addEventListener('change', () => salvar({ voltarSozinhoMin: Number($('voltar').value) }));
 
 window.launcher.aoSkin((t) => aplicarSkinNaPagina(t));
 window.launcher.skins.atual().then(aplicarSkinNaPagina).catch(() => {});

@@ -5,6 +5,7 @@ import path from 'node:path';
 
 export const FPS = [15, 30, 60, 0]; // 0 = sem limite
 export const RECARGA_HORAS = [0, 1, 2, 4, 6, 12]; // 0 = nunca
+export const VOLTAR_MINUTOS = [0, 2, 5, 10, 30]; // conta aberta em outro lugar: clica "Jogar aqui" depois de N min (0 = nunca)
 export const FPS_ECONOMIA = 2; // quadros por segundo com o launcher fora da tela
 export const ECONOMIA_APOS_MS = 2 * 60_000;
 export const MODOS_JOGO = ['normal', 'economia', 'ultra']; // '' = o launcher não mexe no modo do jogo
@@ -19,6 +20,7 @@ export const PADRAO = {
   economia: false,
   recarregarHoras: 0,
   modoJogo: '',
+  voltarSozinhoMin: 5,
 };
 
 export function validarAjustes(bruto = {}, base = PADRAO) {
@@ -33,6 +35,7 @@ export function validarAjustes(bruto = {}, base = PADRAO) {
     economia: bool('economia'),
     modoJogo: MODOS_JOGO.includes(b.modoJogo) ? b.modoJogo : base.modoJogo,
     recarregarHoras: RECARGA_HORAS.includes(Number(b.recarregarHoras)) ? Number(b.recarregarHoras) : base.recarregarHoras,
+    voltarSozinhoMin: VOLTAR_MINUTOS.includes(Number(b.voltarSozinhoMin)) ? Number(b.voltarSozinhoMin) : base.voltarSozinhoMin,
   };
 }
 

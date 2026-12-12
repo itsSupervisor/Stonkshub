@@ -75,3 +75,10 @@ test('limite de FPS: a página desenha no máximo o alvo e volta ao normal com 0
   assert.ok(livre >= 115, `sem limite deu ${livre}`);
   assert.match(scriptLimitarFps('<script>'), /alvo: 0/);
 });
+
+test('ajustes: voltar sozinho só com os minutos da lista (padrão 5)', () => {
+  assert.equal(validarAjustes({}).voltarSozinhoMin, 5);
+  assert.equal(validarAjustes({ voltarSozinhoMin: 10 }).voltarSozinhoMin, 10);
+  assert.equal(validarAjustes({ voltarSozinhoMin: 0 }).voltarSozinhoMin, 0);
+  assert.equal(validarAjustes({ voltarSozinhoMin: 7 }).voltarSozinhoMin, 5);
+});

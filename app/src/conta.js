@@ -912,6 +912,32 @@ export class Conta {
       this.avisar(this, titulo, mensagem, { notificar: true, estado: leitura.estado });
     }
 
+    // Aberta em outro lugar: depois de N minutos (Ajustes), clica "Jogar aqui" e a conta volta para cá. Se for tomada
+    // de novo 3 vezes em 1 hora (outro aparelho jogando de verdade, ou outro launcher também voltando sozinho), para
+    // e deixa a escolha com o jogador.
+    if (leitura.estado === 'outra-sessao') {
+      if (!this.outraDesde) this.outraDesde = agora;
+      const min = typeof this.voltarSozinhoMin === 'function' ? Number(this.voltarSozinhoMin()) || 0 : 0;
+      this.voltasSozinho = (this.voltasSozinho || []).filter((t) => agora - t < 3_600_000);
+      if (this.voltasSozinho.length < 3) this.avisouVoltas = false;
+      if (min > 0 && agora - this.outraDesde >= min * 60_000) {
+        if (this.voltasSozinho.length >= 3) {
+          if (!this.avisouVoltas) {
+            this.avisouVoltas = true;
+            this.registrar('parei de voltar sozinho: a conta foi tomada 3 vezes em 1 hora');
+            this.avisar(this, 'Parei de voltar sozinho', 'A conta foi aberta em outro lugar 3 vezes em 1 hora. Escolha no painel: voltar ao launcher ou deixar onde está.', { notificar: true });
+          }
+        } else if (await this.clicarBotao('Jogar aqui')) {
+          this.voltasSozinho.push(agora);
+          this.outraDesde = null;
+          this.registrar(`voltei sozinho para o launcher ("Jogar aqui") depois de ${min} min`);
+          this.avisar(this, 'Conta de volta', `Estava aberta em outro lugar; depois de ${min} min, voltou para este launcher.`, { notificar: true });
+        }
+      }
+    } else {
+      this.outraDesde = null;
+    }
+
     // Desconectado: clica "Recarregar agora" e só avisa se não voltar em N minutos.
     if (leitura.estado === 'desconectado') {
       if (!this.desconectadaDesde) this.desconectadaDesde = agora;
