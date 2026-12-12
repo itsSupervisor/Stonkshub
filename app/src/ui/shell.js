@@ -208,6 +208,8 @@ function leiturasDe(c, onde) {
   return onde === 'baixo' ? itens.slice(0, 6) : itens;
 }
 
+const alternarFoco = (id, emFoco) => (emFoco ? window.launcher.mudarModo('grid') : window.launcher.focar(id)).then(atualizar);
+
 function cartao(c, i, tela, ui) {
   const [tipo, rotulo, chave] = estadoDe(c);
   const l = c.leitura || {};
@@ -228,8 +230,17 @@ function cartao(c, i, tela, ui) {
     ]),
     el('button', { type: 'button', class: 'ic', textContent: '⟳', title: 'Recarregar a página', on: { click: () => acao(c.id, 'recarregar') } }),
     el('button', { type: 'button', class: 'ic cache', textContent: 'Cache', title: 'Limpar o cache (o login continua salvo)', on: { click: () => confirm(`Limpar o cache de ${c.nome}? O login continua salvo.`) && acao(c.id, 'limpar-cache') } }),
-    el('button', { type: 'button', class: 'ic', textContent: '···', title: emFoco ? 'Voltar para o grid' : 'Abrir em foco', on: { click: () => (emFoco ? window.launcher.mudarModo('grid') : window.launcher.focar(c.id)).then(atualizar) } }),
+    // Um botão com nome para pôr a conta em foco (tela grande) e voltar: antes só o "···" fazia isso, sem dizer.
+    el('button', { type: 'button', class: `ic focar${emFoco ? ' on' : ''}`, title: emFoco ? 'Voltar a ver todas as contas' : 'Deixar esta conta em foco, com a tela grande (ou dê dois cliques no cabeçalho)', on: { click: () => alternarFoco(c.id, emFoco) } }, [
+      el('span', { class: 'ico', textContent: emFoco ? '⤡' : '⤢' }),
+      el('span', { class: 'txt', textContent: emFoco ? 'Voltar' : 'Focar' }),
+    ]),
+    el('button', { type: 'button', class: 'ic', textContent: '···', title: 'Menu da conta', on: { click: (e) => window.abrirMenuConta && window.abrirMenuConta(c.id, e.currentTarget.closest('.cab')) } }),
   ]);
+  cab.addEventListener('dblclick', (e) => {
+    if (e.target.closest('button')) return;
+    alternarFoco(c.id, emFoco);
+  });
   arrastavel(cab, c.id);
   const corpo = el('div', { class: `corpo${tela.leituras ? ' ' + tela.leituras : ''}` }, [
     el('div', { class: 'jogo' }, [el('div', { textContent: chave === 'outra-sessao' ? 'Tela do jogo pausada' : `Tela do jogo${l.hunt ? ' · ' + l.hunt.nome : ''}` })]),

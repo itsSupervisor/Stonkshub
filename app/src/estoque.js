@@ -16,8 +16,8 @@ export function avaliarEstoque(estoque, minimos, anterior = null) {
   const pocoesBaixo = tipo(estoque.pocoes, minimos.pocoes, anterior && anterior.pocoesBaixo);
   const revivesBaixo = tipo(estoque.revives, minimos.revives, anterior && anterior.revivesBaixo);
   const partes = [];
-  if (pocoesBaixo) partes.push(`${estoque.pocoes} ${estoque.pocoes === 1 ? 'poção' : 'poções'}`);
-  if (revivesBaixo) partes.push(`${estoque.revives} ${estoque.revives === 1 ? 'revive' : 'revives'}`);
+  if (pocoesBaixo) partes.push(`${Number(estoque.pocoes).toLocaleString('pt-BR')} ${estoque.pocoes === 1 ? 'poção' : 'poções'}`);
+  if (revivesBaixo) partes.push(`${Number(estoque.revives).toLocaleString('pt-BR')} ${estoque.revives === 1 ? 'revive' : 'revives'}`);
   return {
     pocoes: estoque.pocoes,
     revives: estoque.revives,

@@ -85,6 +85,12 @@ button { font: inherit; color: inherit; }
 .ic:hover { background: var(--cartao-2); color: var(--texto); }
 .cartao.estreito .cab .zoom, .cartao.estreito .cab .nv, .cartao.estreito .cab .cache { display: none; }
 .cartao.mini .cab .stt span { display: none; }
+.ic.focar { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--borda); color: var(--texto); padding: 0 9px; }
+.ic.focar .ico { font-size: 14px; line-height: 1; }
+.ic.focar:hover { border-color: var(--destaque); }
+.ic.focar.on { background: var(--cartao-2); border-color: var(--destaque); color: var(--destaque-texto); }
+.cartao.mini .ic.focar .txt { display: none; }
+.cartao .cab { user-select: none; }
 
 .corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .corpo.lado { grid-template-columns: 1fr var(--t); }

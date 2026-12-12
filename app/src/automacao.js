@@ -40,6 +40,12 @@ export const REGRAS_PADRAO = Object.freeze({
   // upa sempre e troca de hunt com mais frequência: o nível sobe rápido e a melhor hunt muda junto.
   uparNoAtrasados: true,
   intervaloAtrasadosMinutos: 3,
+
+  // Prey (Mochila → Prey): roletada grátis e escolha todo dia; as pagas só com teto do dia em Coins.
+  preyLigado: false,
+  preyPagas: false,
+  preyTetoDia: 0,
+  preyMetaEstrelas: 4,
 });
 
 // Outlands: número → nível mínimo do treinador (lido do mapa do jogo em 08/12/2026, v1.528.12).
@@ -94,6 +100,10 @@ export function validarRegras(entrada = {}) {
   r.intervaloMinimoMinutos = num(entrada.intervaloMinimoMinutos, 2, 24 * 60, REGRAS_PADRAO.intervaloMinimoMinutos);
   r.uparNoAtrasados = entrada.uparNoAtrasados !== false;
   r.intervaloAtrasadosMinutos = num(entrada.intervaloAtrasadosMinutos, 2, 60, REGRAS_PADRAO.intervaloAtrasadosMinutos);
+  r.preyLigado = entrada.preyLigado === true;
+  r.preyTetoDia = Math.floor(num(entrada.preyTetoDia, 0, 1e15, 0) || 0);
+  r.preyPagas = entrada.preyPagas === true && r.preyTetoDia > 0;
+  r.preyMetaEstrelas = Math.floor(num(entrada.preyMetaEstrelas, 1, 5, REGRAS_PADRAO.preyMetaEstrelas));
   return r;
 }
 

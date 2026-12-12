@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebContentsView, session } from 'electron';
 import { scriptLeitor, scriptClicarBotao } from './leitor.js';
-import { scriptIrParaHunt, scriptListarAreas, scriptRankingHunt, scriptBonusJogo, scriptSubirTorre, scriptLerTorre, scriptModoDoJogo } from './acoes-jogo.js';
+import { scriptIrParaHunt, scriptListarAreas, scriptRankingHunt, scriptBonusJogo, scriptSubirTorre, scriptLerTorre, scriptModoDoJogo, scriptLerPrey, scriptAgirPrey } from './acoes-jogo.js';
+import { decidirPrey, livroDoDia } from './prey.js';
 import { validarTorre, estadoDoDia, deveSubirTorre, resultadoDaTorre, nomeDoAlvo, TENTATIVAS_POR_DIA } from './torre.js';
 import { scriptVigiaShiny, lerShinys, textoShiny } from './shiny.js';
 import { decidir, podeTrocar, estaNaHunt, escolherHunt, objetivoDaHunt, diaDasCotas, REGRAS_PADRAO } from './automacao.js';
@@ -96,6 +97,17 @@ export class Conta {
       /* primeira vez */
     }
     this.torreDia = estadoDoDia(torreSalva, Date.now());
+
+    // Prey: o gasto do dia nas roletadas pagas (persistido, para o teto valer mesmo se o launcher reiniciar).
+    this.arquivoPrey = path.join(pastaDados, `${this.id}-prey.json`);
+    this.preyLivro = null;
+    try {
+      this.preyLivro = JSON.parse(fs.readFileSync(this.arquivoPrey, 'utf8'));
+    } catch {
+      /* primeira vez */
+    }
+    this.preyEm = 0;
+    this.preyEstado = null;
 
     // Minutos em cada objetivo no "dia" das cotas (vira às 18:00 de Brasília). Persistido.
     this.arquivoUso = path.join(pastaDados, `${this.id}-uso.json`);
@@ -473,7 +485,7 @@ export class Conta {
     this.ultimaTrocaEm = agora;
     const wc = this.webContents;
     if (!wc) return;
-    const r = await comLimite(wc.executeJavaScript(scriptIrParaHunt(destino), true), 100_000, 'a troca de hunt demorou demais');
+    const r = await this.foraDoUltra(wc, () => comLimite(wc.executeJavaScript(scriptIrParaHunt(destino), true), 100_000, 'a troca de hunt demorou demais'));
     if (r && r.ok) {
       this.destinoAtual = chave;
       this.registrar(`foi ${NOME_OBJETIVO[d.alvo]} em ${ondeVai} (${d.motivo}) — ${r.motivo}`);
@@ -482,6 +494,25 @@ export class Conta {
       const motivo = (r && r.motivo) || 'sem resposta';
       this.registrar(`não consegui trocar a hunt: ${motivo}`);
       this.avisar(this, 'Não consegui trocar a hunt', motivo, { notificar: true });
+    }
+  }
+
+  // No Ultra o jogo esconde o mapa e as janelas (só a caixa do Ultra fica na tela; estilo.css v1.540.6). Para trocar de
+  // hunt ou subir a torre, o launcher passa para o Economia, faz o que precisa e volta ao Ultra.
+  async foraDoUltra(wc, fazer) {
+    const emUltra = await wc.executeJavaScript("document.documentElement.classList.contains('modo-ultra')", true).catch(() => false);
+    if (!emUltra) return fazer();
+    const saiu = await comLimite(wc.executeJavaScript(scriptModoDoJogo('economia'), true), 20_000, 'a saída do Ultra demorou demais').catch((e) => ({ ok: false, motivo: String(e.message || e) }));
+    if (!saiu || !saiu.ok) return { ok: false, motivo: `não consegui sair do Ultra para isso: ${(saiu && saiu.motivo) || 'sem resposta'}` };
+    try {
+      return await fazer();
+    } finally {
+      const voltou = await comLimite(wc.executeJavaScript(scriptModoDoJogo('ultra'), true), 20_000, 'a volta ao Ultra demorou demais').catch((e) => ({ ok: false, motivo: String(e.message || e) }));
+      if (!voltou || !voltou.ok) {
+        this.registrar(`não consegui voltar ao Ultra: ${(voltou && voltou.motivo) || 'sem resposta'}`);
+        // Tenta de novo nas próximas rodadas, se o Ultra for o modo escolhido no launcher.
+        if (this.modoJogo === 'ultra') { this.modoPendente = true; this.modoFalhas = 0; }
+      }
     }
   }
 
@@ -569,7 +600,7 @@ export class Conta {
     let volta = '';
     if (!(this.regras.ativa && this.regras.modo === 'trocar') && voltar && voltar.slug) {
       const wc = this.webContents;
-      const r = wc ? await comLimite(wc.executeJavaScript(scriptIrParaHunt(voltar), true), 100_000, 'a volta para a hunt demorou demais').catch((e) => ({ ok: false, motivo: e.message })) : null;
+      const r = wc ? await this.foraDoUltra(wc, () => comLimite(wc.executeJavaScript(scriptIrParaHunt(voltar), true), 100_000, 'a volta para a hunt demorou demais')).catch((e) => ({ ok: false, motivo: e.message })) : null;
       volta = r && r.ok ? ` Voltou para ${voltar.nome || voltar.slug}.` : ` Não consegui voltar para a hunt: ${(r && r.motivo) || 'conta fechada'}.`;
     } else if (!(this.regras.ativa && this.regras.modo === 'trocar')) {
       volta = ' Não guardei a hunt de antes: leve a conta de volta para a hunt.';
@@ -588,7 +619,7 @@ export class Conta {
     if (!wc) return;
     this.torreDia.tentativas += 1;
     this.torreDia.ultimaEm = agora;
-    const r = await comLimite(wc.executeJavaScript(scriptSubirTorre(this.torre.alvo), true), 90_000, 'a torre demorou demais').catch((e) => ({ ok: false, motivo: e.message }));
+    const r = await this.foraDoUltra(wc, () => comLimite(wc.executeJavaScript(scriptSubirTorre(this.torre.alvo), true), 90_000, 'a torre demorou demais')).catch((e) => ({ ok: false, motivo: e.message }));
     if (r && r.voltar && !this.torreDia.voltar) this.torreDia.voltar = r.voltar;
     const res = resultadoDaTorre(r);
     this.torreDia.feito = res.feito;
@@ -790,6 +821,45 @@ export class Conta {
     }
   }
 
+  // Prey: a cada 5 minutos (e logo depois de cada passo), lê as cartelas e faz um passo por vez: a roletada grátis,
+  // as pagas dentro do teto do dia e a escolha da melhor opção. Na torre não mexe.
+  async verificarPrey(leitura) {
+    const r = this.regras;
+    if (!r.preyLigado || leitura.estado !== 'jogando' || this.naTorre) return;
+    if (Date.now() - this.preyEm < (this.preyPendente ? 20_000 : 5 * 60_000)) return;
+    const wc = this.webContents;
+    if (!wc) return;
+    this.preyEm = Date.now();
+    this.preyPendente = false;
+    const lido = await comLimite(wc.executeJavaScript(scriptLerPrey(true), true), 60_000, 'a leitura do Prey demorou demais');
+    if (!lido || !lido.ok) {
+      this.preyEstado = { em: Date.now(), motivo: (lido && lido.motivo) || 'sem resposta do jogo' };
+      return;
+    }
+    const livro = livroDoDia(this.preyLivro, lido.dia);
+    const passo = decidirPrey(lido, r, livro);
+    this.preyEstado = { em: Date.now(), motivo: passo.motivo, gastoHoje: livro.gasto, roletadasHoje: livro.roletadas, cartelas: lido.cartelas.filter((c) => !c.bloqueada).map((c) => ({ pk: c.pk, nome: c.pk != null && c.analise ? (c.analise.opcoes.find((o) => o.pokeId === c.pk) || {}).nome || null : null, bonus: c.bonus, est: c.est })) };
+    if (passo.tipo === 'nada') return;
+    if (passo.tipo === 'roletar') {
+      // Anota o gasto antes de clicar: se a resposta se perder, o teto conta a mais, nunca a menos.
+      this.preyLivro = { dia: lido.dia, gasto: livro.gasto + passo.custo, roletadas: livro.roletadas + 1 };
+      fs.writeFileSync(this.arquivoPrey, JSON.stringify(this.preyLivro));
+    }
+    const feito = await this.foraDoUltra(wc, () => comLimite(wc.executeJavaScript(scriptAgirPrey(passo), true), 60_000, 'o Prey demorou demais')).catch((e) => ({ ok: false, motivo: e.message }));
+    if (feito && feito.ok) {
+      this.registrar(`Prey: ${passo.motivo}`);
+      this.preyPendente = true; // o próximo passo vem logo
+      if (passo.tipo === 'escolher') this.rankingEm = 0; // o ranking das hunts passa a contar o Prey novo
+    } else {
+      if (passo.tipo === 'roletar' && feito && /preço mudou|não está livre|não pediu/.test(feito.motivo || '')) {
+        this.preyLivro = { ...this.preyLivro, gasto: livro.gasto, roletadas: livro.roletadas };
+        fs.writeFileSync(this.arquivoPrey, JSON.stringify(this.preyLivro));
+      }
+      this.preyEstado.motivo = `não deu: ${(feito && feito.motivo) || 'sem resposta'} (${passo.motivo})`;
+      this.registrar(`Prey: ${this.preyEstado.motivo}`);
+    }
+  }
+
   // Uma rodada do vigia: lê a tela e corrige o que dá para corrigir sozinho.
   async verificar() {
     if (this.ocupada || this.pausada || !this.jogo.automacao) return;
@@ -816,6 +886,9 @@ export class Conta {
       }
       await this.reagir(leitura);
       await this.verificarTorre(leitura).catch((erro) => this.registrar(`torre: ${String(erro.message || erro).slice(0, 200)}`));
+      await this.verificarPrey(leitura).catch((erro) => {
+        this.preyEstado = { em: Date.now(), motivo: `erro: ${String(erro.message || erro).slice(0, 200)}` };
+      });
       this.gravarHistoricoSePreciso(leitura);
       await this.verificarSniper().catch((erro) => {
         this.sniper.erro = String(erro.message || erro).slice(0, 200);
@@ -949,6 +1022,7 @@ export class Conta {
           ? { em: this.rankingEm, pokemon: this.ranking.pokemon, bonusXp: this.ranking.bonusXp, melhores: this.ranking.melhores }
           : null,
         rankingErro: this.ranking ? null : this.rankingErro || null,
+        prey: this.preyEstado,
       },
       sniper: this.temSniper || this.temRadar
         ? {

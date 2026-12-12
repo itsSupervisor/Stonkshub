@@ -226,6 +226,37 @@ const campo = (rotulo, entrada, dica) => criar('label', {}, dica ? [rotulo, entr
 const numeroInput = (valor, props = {}) => criar('input', { type: 'number', inputMode: 'decimal', value: valor ?? '', ...props });
 const escolha = (atual, opcoes) => criar('select', {}, opcoes.map(([v, t]) => opcao(v, t, atual === v)));
 
+// Ícones das seções dos filtros: as imagens do próprio jogo, carregadas do pokeidle.io (não copiadas para cá). Sem
+// rede ou se o jogo mudar o arquivo, fica o desenho em traço. "Horas" não tem ícone no jogo: fica o relógio.
+const IMAGENS_FILTRO = {
+  upar: 'https://pokeidle.io/img/loja/xp-treinador.png',
+  shiny: 'https://pokeidle.io/img/loja/shiny.png',
+  atrasados: 'https://pokeidle.io/img/menu-diamante.png',
+  prey: 'https://pokeidle.io/img/itens/style-card.png',
+  limites: 'https://pokeidle.io/img/itens/guild-escudo.png',
+};
+const ICONES_FILTRO = {
+  upar: '<path d="M4 18l6-6 4 4 6-8"/><path d="M15 8h5v5"/>',
+  shiny: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  horas: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  atrasados: '<path d="M14 4c3.5 0 6 2.5 6 6-2 2.2-5 4.5-8 6l-4-4c1.5-3 3.8-6 6-8z"/><circle cx="14.5" cy="9.5" r="1.6"/><path d="M8 12l-3 .5L4 15l4-.5M12 16l-.5 3L9 20l.5-4"/>',
+  prey: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  limites: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12h7"/>',
+};
+function legenda(texto, icone) {
+  const ico = criar('span', { className: `ico-filtro ico-${icone}` });
+  const desenho = () => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_FILTRO[icone]}</svg>`;
+  if (IMAGENS_FILTRO[icone]) {
+    const img = criar('img', { src: IMAGENS_FILTRO[icone], alt: '', width: 24, height: 24, loading: 'lazy', referrerPolicy: 'no-referrer' });
+    img.addEventListener('error', () => { ico.classList.remove('com-imagem'); ico.innerHTML = desenho(); }, { once: true });
+    ico.classList.add('com-imagem');
+    ico.append(img);
+  } else {
+    ico.innerHTML = desenho();
+  }
+  return criar('legend', {}, [ico, criar('span', { textContent: texto })]);
+}
+
 function formularioAutomacao(c) {
   const r = (c.automacao && c.automacao.regras) || {};
   const ativa = criar('input', { type: 'checkbox', checked: r.ativa });
@@ -262,6 +293,15 @@ function formularioAutomacao(c) {
   const estadoAtrasados = at && at.ativo
     ? `Ligado nesta conta: XP ×${at.mult} até o nv ${Number(at.alvo).toLocaleString('pt-BR')} (agora no nv ${Number(at.nivel).toLocaleString('pt-BR')}).`
     : at && at.alvo ? `Terminou: a conta já passou do nv ${Number(at.alvo).toLocaleString('pt-BR')}.` : 'Não está ligado nesta conta agora.';
+  const preyLigado = criar('input', { type: 'checkbox', checked: r.preyLigado === true });
+  const preyPagas = criar('input', { type: 'checkbox', checked: r.preyPagas === true });
+  const preyTeto = numeroInput(r.preyTetoDia ? r.preyTetoDia / 1e6 : '', { min: 0, step: 'any', placeholder: '0 = não paga' });
+  const preyMeta = escolha(String(r.preyMetaEstrelas || 4), [['1', '1 estrela'], ['2', '2 estrelas'], ['3', '3 estrelas'], ['4', '4 estrelas'], ['5', '5 estrelas']]);
+  const pr = c.automacao && c.automacao.prey;
+  const fmtCoins = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : Number(v || 0).toLocaleString('pt-BR'));
+  const estrelasTxt = (n) => (n ? '★'.repeat(n) : '');
+  const estadoPrey = !pr ? 'Ainda não leu o Prey desta conta.'
+    : `Agora: ${pr.motivo}.${(pr.cartelas || []).map((x, i) => (x.bonus ? ` Cartela ${i + 1}: ${x.nome || (x.pk != null ? 'escolhida' : 'sem escolha')}, ${({ dano: 'Dano', defesa: 'Defensivo', captura: 'Capture Boost', spawn: 'Spawn' })[x.bonus] || x.bonus} ${estrelasTxt(x.est)}.` : '')).join('')} Gasto hoje: ${fmtCoins(pr.gastoHoje || 0)} Coins em ${pr.roletadasHoje || 0} roletada(s).`;
   const status = criar('span', { className: 'status' });
   const salvar = criar('button', { type: 'submit', className: 'principal', textContent: 'Salvar filtros' });
 
@@ -270,7 +310,7 @@ function formularioAutomacao(c) {
     criar('p', { className: 'nota', textContent: 'A hunt é escolhida sozinha pela extensão /hunt: upar = mais XP/h, farm = a Outland mais alta que o nível abre, ouro = mais ouro/h, shiny = mais shiny/h (fora da Outland).' }),
     criar('div', { className: 'duas' }, [campo('Quando decidir', modo), campo('Upar olhando o', uparXpDo)]),
     criar('fieldset', {}, [
-      criar('legend', { textContent: 'Upar quando tiver bônus' }),
+      legenda('Upar quando tiver bônus', 'upar'),
       criar('div', { className: 'duas' }, [
         campo('Evento de XP a partir de (%)', bonusEvento, 'ex.: 100 = "EVENTO! +100% XP". 0 desliga.'),
         campo('Bônus total de XP a partir de (%)', bonusTotal, 'VIP + Guild + evento + boosts, como a /hunt soma. 0 desliga.'),
@@ -279,7 +319,7 @@ function formularioAutomacao(c) {
       ]),
     ]),
     criar('fieldset', {}, [
-      criar('legend', { textContent: 'Caçar shiny quando tiver bônus de shiny' }),
+      legenda('Caçar shiny quando tiver bônus de shiny', 'shiny'),
       criar('div', { className: 'duas' }, [
         campo('Bônus de shiny a partir de (%)', shinyMin, 'Shiny Boost da loja (+100%), Twitch e Kick (+15% cada), multiplicados. 0 desliga.'),
         campo('Não ir se o bônus acaba em menos de (min)', shinyMinutos),
@@ -287,7 +327,7 @@ function formularioAutomacao(c) {
       ]),
     ]),
     criar('fieldset', {}, [
-      criar('legend', { textContent: 'Horas por dia (o dia vira às 18:00 de Brasília)' }),
+      legenda('Horas por dia (o dia vira às 18:00 de Brasília)', 'horas'),
       criar('div', { className: 'quatro' }, [campo('Upar (h)', hUpar, '0 = sem cota'), campo('Farmar (h)', hFarm), campo('Ouro (h)', hOuro), campo('Shiny (h)', hShiny)]),
       criar('div', { className: 'duas' }, [
         campo('Sem bônus, a cota de upar', estrategia),
@@ -295,7 +335,7 @@ function formularioAutomacao(c) {
       ]),
     ]),
     criar('fieldset', {}, [
-      criar('legend', { textContent: 'Boost dos Atrasados (bônus de novato da loja)' }),
+      legenda('Boost dos Atrasados (bônus de novato da loja)', 'atrasados'),
       criar('p', { className: 'nota', textContent: 'Com o boost ligado, a conta upa sempre e troca para a hunt de mais XP/h com mais frequência: o nível sobe rápido e a melhor hunt muda junto. Precisa da automação Ligada e de "Trocar a hunt sozinho". ' + estadoAtrasados }),
       criar('div', { className: 'duas' }, [
         criar('label', { className: 'check' }, [uparAtrasados, 'Upar o tempo todo enquanto o boost durar']),
@@ -303,7 +343,17 @@ function formularioAutomacao(c) {
       ]),
     ]),
     criar('fieldset', {}, [
-      criar('legend', { textContent: 'Limites' }),
+      legenda('Prey (Mochila → Prey)', 'prey'),
+      criar('p', { className: 'nota', textContent: 'Todo dia, quando o Prey renova (18:00), faz a roletada grátis de cada cartela liberada e escolhe o pokémon que dá mais XP/h com o bônus que saiu, pela conta da /hunt. A hunt do Prey entra no ranking da automação. A cartela 2 nunca é comprada. ' + estadoPrey }),
+      criar('label', { className: 'check' }, [preyLigado, 'Roletar e escolher o Prey sozinho']),
+      criar('div', { className: 'duas' }, [
+        criar('label', { className: 'check' }, [preyPagas, 'Roletadas pagas (Coins), dentro do teto']),
+        campo('Teto por dia, todas as cartelas (milhões de Coins)', preyTeto, 'ex.: 15 = 15 mi. A 1ª roletada de cada parte custa 1 mi, e dobra a cada vez.'),
+        campo('Roletar as estrelas até', preyMeta, 'também roleta o bônus quando ele não dá XP (Capture Boost)'),
+      ]),
+    ]),
+    criar('fieldset', {}, [
+      legenda('Limites', 'limites'),
       criar('div', { className: 'duas' }, [campo('Parar de upar no nível', pararNivel), campo('No máximo uma troca a cada (min)', intervalo)]),
     ]),
     criar('div', { className: 'botoes' }, [salvar, status]),
@@ -335,6 +385,10 @@ function formularioAutomacao(c) {
         intervaloMinimoMinutos: intervalo.value,
         uparNoAtrasados: uparAtrasados.checked,
         intervaloAtrasadosMinutos: intervaloAtrasados.value,
+        preyLigado: preyLigado.checked,
+        preyPagas: preyPagas.checked,
+        preyTetoDia: preyTeto.value === '' ? 0 : Math.round(Number(preyTeto.value) * 1e6),
+        preyMetaEstrelas: preyMeta.value,
       };
       await api(`/api/contas/${encodeURIComponent(c.id)}/automacao`, { method: 'POST', body: JSON.stringify(corpo) });
       status.textContent = 'Salvo.';

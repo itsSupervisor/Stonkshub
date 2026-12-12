@@ -1,6 +1,6 @@
 {
   "name": "pokeidle-launcher",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "description": "Launcher desktop (Electron) para manter até 4 contas de jogos de navegador abertas 24h, com painel web e PWA. Windows, Linux e macOS.",
   "type": "module",

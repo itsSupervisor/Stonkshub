@@ -151,6 +151,16 @@ details.mais-info summary { cursor: pointer; color: var(--muted); font-size: 13p
 .form-auto fieldset { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .form-auto legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
 .form-auto legend .check { font-size: 13px; }
+.form-auto legend:has(.ico-filtro) { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 600; }
+.ico-filtro { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 16%, transparent); }
+.ico-upar { --c: var(--ok); }
+.ico-shiny { --c: #f2c94c; }
+.ico-horas { --c: #6fa8ff; }
+.ico-atrasados { --c: #ff8a5c; }
+.ico-prey { --c: #c38bff; }
+.ico-limites { --c: var(--muted); }
+.ico-filtro.com-imagem { background: color-mix(in srgb, var(--c, var(--accent)) 12%, var(--surface-2)); }
+.ico-filtro img { width: 24px; height: 24px; object-fit: contain; }
 .form-auto label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; min-width: 0; }
 .form-auto label.check { flex-direction: row; align-items: center; gap: 10px; color: var(--ink); }
 .form-auto label small { font-size: 11.5px; color: var(--muted); }
@@ -223,7 +233,7 @@ code.chave { user-select: all; word-break: break-all; }
 .vitrine-cartao.ativo { filter: none; opacity: 1; transform: none; border-color: var(--accent-line); cursor: default; }
 .vitrine-cartao.ativo[data-link] { cursor: pointer; }
 .vitrine-foto { position: relative; aspect-ratio: 1; border-radius: var(--radius-m); background: color-mix(in srgb, var(--bg) 70%, var(--surface)); display: grid; place-items: center; overflow: hidden; }
-.vitrine-foto img { width: 78%; height: 78%; object-fit: contain; image-rendering: pixelated; }
+.vitrine-foto img { width: 78%; height: 78%; object-fit: contain; }
 .vitrine-selo { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; font: 600 11px/16px var(--font-text); background: var(--accent); color: var(--on-accent); }
 .vitrine-nome { display: block; margin-top: 6px; font: 500 13px/18px var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vitrine-status { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }

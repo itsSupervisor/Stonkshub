@@ -1,6 +1,6 @@
 # Cabeçalhos do app em stonkshub.com.br (Cloudflare). A chave dos PCs fica no navegador: nada de script de fora.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-MXK6Yr9ZmUPOoul32IT7ytkWOtgwe/68ySqBaUwPqHg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-MXK6Yr9ZmUPOoul32IT7ytkWOtgwe/68ySqBaUwPqHg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pokeidle.io; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY

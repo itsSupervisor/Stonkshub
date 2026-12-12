@@ -478,3 +478,142 @@ export function scriptModoDoJogo(alvo) {
   if (!MODOS_JOGO.includes(alvo)) throw new Error('modo do jogo inválido');
   return `(${modoDoJogo.toString()})(${JSON.stringify(alvo)})`;
 }
+
+// ---------- Prey (Mochila → Prey) ----------
+// Lido do cliente do jogo 1.540 em 12/2026: o estado vem de eu.automation.prey (o mesmo que a janela desenha), e as
+// regras de shared/prey.mjs (custo da roletada, cartelas liberadas). A conta de quanto cada opção rende é a da /hunt
+// (engine.analisarPrey), feita só para as cartelas que ainda pedem decisão (`analisar`).
+export async function lerPrey(analisar) {
+  const P = window.__pokeidleHunt;
+  if (!P || !P.calculo || !P.engine || !P.carregarJogo) return { ok: false, motivo: 'a extensão /hunt não está carregada' };
+  if (!P.calculo.pronto()) return { ok: false, motivo: 'a /hunt ainda não leu o pokémon em campo' };
+  try {
+    const jogo = await P.carregarJogo();
+    const { prey, sazonal } = jogo.mod || {};
+    if (!prey || !prey.normalizarPrey || !sazonal || !sazonal.chaveDoDiaSazonal) return { ok: false, motivo: 'esta versão do jogo não tem o Prey que eu conheço' };
+    const eu = P.calculo.eu();
+    const dia = sazonal.chaveDoDiaSazonal(Date.now());
+    const estado = prey.normalizarPrey(eu && eu.automation && eu.automation.prey, dia);
+    const liberadas = prey.cartelasLiberadas(eu && eu.automation);
+    const pk = P.calculo.pkAtivo();
+    let efeitos = [];
+    let bestiario;
+    const ctx = P.calculo.contexto(jogo, pk);
+    try {
+      efeitos = P.engine._interno.preyDoJogador({ mod: jogo.mod, eu });
+      bestiario = P.engine._interno.bestiarioDoJogador({ mod: jogo.mod, eu, especies: jogo.especies, hunts: ctx.hunts });
+    } catch { /* a conta segue sem eles */ }
+    const cartelas = [];
+    for (let i = 0; i < estado.cartelas.length; i++) {
+      const c = estado.cartelas[i];
+      const n = (c && c.n) || [0, 0, 0];
+      const item = {
+        i, bloqueada: i >= liberadas, lista: (c && c.lista) || [], pk: c ? c.pk : null, bonus: c ? c.bonus : null, est: c ? c.est : null,
+        custos: { pokemon: prey.custoDaRoletada(n[0]), bonus: prey.custoDaRoletada(n[1]), estrelas: prey.custoDaRoletada(n[2]) },
+        analise: null,
+      };
+      if (analisar && !item.bloqueada && item.bonus && item.lista.length) {
+        try {
+          const op = { ...P.calculo.opcoes(), ordem: 'xp', soLiberadas: false, comPocao: true, prey: efeitos.filter((e) => e.cartela !== i), bestiario };
+          const r = P.engine.analisarPrey(pk, ctx, op, { i, lista: item.lista, bonus: item.bonus, est: item.est });
+          if (r) item.analise = { opcoes: r.opcoes.map((o) => ({ pokeId: o.pokeId, nome: o.nome, liberada: !!o.liberada, valor: Math.round(o.valor || 0), ganhoNaHunt: o.ganhoNaHunt, passa: !!o.passa, hunt: o.hunt ? o.hunt.nome : null })) };
+        } catch (erro) {
+          item.erro = String((erro && erro.message) || erro).slice(0, 160);
+        }
+      }
+      cartelas.push(item);
+    }
+    return { ok: true, dia, gold: Math.floor(Number(eu && eu.gold) || 0), cartelas };
+  } catch (erro) {
+    return { ok: false, motivo: `a leitura do Prey falhou: ${String((erro && erro.message) || erro).slice(0, 200)}` };
+  }
+}
+
+export const scriptLerPrey = (analisar) => `(${lerPrey.toString()})(${JSON.stringify(!!analisar)})`;
+
+// Faz um passo do Prey pela janela do próprio jogo, com os cliques de um jogador: abre a Mochila → Prey, clica e
+// confirma. `acao`: { tipo: 'gratis' | 'escolher' | 'roletar', cartela, pk?, cat?, custo? }. Na roletada paga confere
+// antes de confirmar que o preço é o mesmo que o launcher aprovou; se mudou, não confirma.
+export async function agirPrey(acao) {
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const visivel = (el) => !!el && !el.hidden && !el.classList.contains('hidden') && (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null);
+  const ate = async (cond, ms) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const v = cond();
+      if (v) return v;
+      await espera(250);
+    }
+    return null;
+  };
+  const P = window.__pokeidleHunt;
+  if (!P || !P.calculo || !P.carregarJogo) return { ok: false, motivo: 'a extensão /hunt não está carregada' };
+  const jogo = await P.carregarJogo();
+  const { prey, sazonal } = jogo.mod || {};
+  const cartelaAgora = () => {
+    const eu = P.calculo.eu();
+    return prey.normalizarPrey(eu && eu.automation && eu.automation.prey, sazonal.chaveDoDiaSazonal(Date.now())).cartelas[acao.cartela] || null;
+  };
+  const fecharJanela = () => {
+    const x = document.querySelector('#modal-fechar');
+    if (x && visivel(document.querySelector('#modal'))) x.click();
+  };
+  const antes = cartelaAgora();
+
+  // 1. Abre a janela do Prey.
+  if (!document.querySelector('#pry')) {
+    const bolsa = document.querySelector('#btn-bolsa');
+    if (!bolsa) return { ok: false, motivo: 'não achei o botão da Mochila' };
+    bolsa.click();
+    const aba = await ate(() => document.querySelector('.mochila-bolso[data-aba="prey"]'), 8000);
+    if (!aba) { fecharJanela(); return { ok: false, motivo: 'a Mochila não mostrou o Prey' }; }
+    aba.click();
+  }
+  const el = await ate(() => document.querySelector(`#pry .pry-cartela[data-cartela="${acao.cartela}"]`), 8000);
+  if (!el) { fecharJanela(); return { ok: false, motivo: 'a janela do Prey não abriu' }; }
+  await espera(600);
+
+  const confirmar = async () => {
+    const sim = await ate(() => (visivel(document.querySelector('#confirmar')) ? document.querySelector('#confirmar-sim') : null), 6000);
+    if (!sim) return false;
+    sim.click();
+    return true;
+  };
+
+  let mudou = null;
+  if (acao.tipo === 'gratis') {
+    const bt = el.querySelector('.pry-girar');
+    if (!bt || bt.hidden || bt.disabled) { fecharJanela(); return { ok: false, motivo: 'o botão da roletada grátis não está livre' }; }
+    bt.click();
+    mudou = await ate(() => { const c = cartelaAgora(); return c && c.bonus ? c : null; }, 15000);
+  } else if (acao.tipo === 'escolher') {
+    const cel = await ate(() => el.querySelector(`.pry-c-pk[data-pk="${Number(acao.pk)}"]`), 6000);
+    if (!cel) { fecharJanela(); return { ok: false, motivo: 'a opção não apareceu na cartela' }; }
+    await espera(2500); // a roleta termina de girar antes de aceitar a escolha
+    cel.click();
+    if (!(await confirmar())) { fecharJanela(); return { ok: false, motivo: 'o jogo não pediu a confirmação da escolha' }; }
+    mudou = await ate(() => { const c = cartelaAgora(); return c && c.pk === Number(acao.pk) ? c : null; }, 15000);
+  } else if (acao.tipo === 'roletar') {
+    const k = ['pokemon', 'bonus', 'estrelas'].indexOf(acao.cat);
+    if (k < 0) return { ok: false, motivo: 'parte da cartela desconhecida' };
+    const nAntes = (antes && antes.n && antes.n[k]) || 0;
+    const custo = prey.custoDaRoletada(nAntes);
+    if (custo !== Number(acao.custo)) { fecharJanela(); return { ok: false, motivo: `o preço mudou (${custo.toLocaleString('pt-BR')} Coins): não roletei` }; }
+    const bt = el.querySelector(`.pry-re[data-cat="${acao.cat}"]`);
+    if (!bt || bt.disabled) { fecharJanela(); return { ok: false, motivo: 'o botão de roletar de novo não está livre' }; }
+    bt.click();
+    if (!(await confirmar())) { fecharJanela(); return { ok: false, motivo: 'o jogo não pediu a confirmação da roletada' }; }
+    mudou = await ate(() => { const c = cartelaAgora(); return c && c.n && c.n[k] > nAntes ? c : null; }, 15000);
+  } else {
+    return { ok: false, motivo: 'ação do Prey desconhecida' };
+  }
+  await espera(3500); // deixa a roleta parar antes do próximo passo
+  fecharJanela();
+  if (!mudou) return { ok: false, motivo: 'cliquei, mas o Prey não mudou' };
+  return { ok: true, cartela: { pk: mudou.pk, bonus: mudou.bonus, est: mudou.est } };
+}
+
+export function scriptAgirPrey(acao) {
+  if (!acao || !['gratis', 'escolher', 'roletar'].includes(acao.tipo) || !Number.isInteger(acao.cartela)) throw new Error('ação do Prey inválida');
+  return `(${agirPrey.toString()})(${JSON.stringify({ tipo: acao.tipo, cartela: acao.cartela, pk: acao.pk ?? null, cat: acao.cat ?? null, custo: acao.custo ?? null })})`;
+}
