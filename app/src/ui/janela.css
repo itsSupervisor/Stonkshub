@@ -83,7 +83,13 @@ button { font: inherit; color: inherit; }
 .cab .zoom { display: flex; align-items: center; gap: 2px; color: var(--fraco); }
 .ic { height: 28px; min-width: 28px; padding: 0 7px; border-radius: 6px; border: 0; background: transparent; color: var(--fraco); cursor: pointer; font-weight: 700; display: grid; place-items: center; }
 .ic:hover { background: var(--cartao-2); color: var(--texto); }
-.cartao.estreito .cab .zoom, .cartao.estreito .cab .nv, .cartao.estreito .cab .cache { display: none; }
+.cartao.estreito .cab .zoom, .cartao.estreito .cab .cache, .cartao.mini .cab .nv { display: none; }
+/* Nível e XP do treinador no cabeçalho ("Nv 910 · 41,27%"): no Ultra o jogo esconde a própria barra. */
+.cab .nv { display: inline-flex; flex: none; flex-direction: column; gap: 2px; font-size: 11px; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* No cartão estreito fica o nível com a barrinha; a porcentagem vai no balão (title), para o nome da conta caber. */
+.cartao.estreito .cab .nv-pct { display: none; }
+.cab .nv .xpbar { display: block; height: 3px; border-radius: 2px; background: var(--cartao-2); overflow: hidden; }
+.cab .nv .xpbar > i { display: block; height: 100%; background: var(--destaque); border-radius: 2px; }
 .cartao.mini .cab .stt span { display: none; }
 .ic.focar { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--borda); color: var(--texto); padding: 0 9px; }
 .ic.focar .ico { font-size: 14px; line-height: 1; }

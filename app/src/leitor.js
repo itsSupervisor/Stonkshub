@@ -89,7 +89,23 @@ export function lerTelaDoJogo(nomesDosDrops) {
     if (t.diamantes == null) t.diamantes = doCampo('tr-diamantes') ?? doEstado(eu && eu.diamonds);
     if (t.gemas == null) t.gemas = doCampo('tr-gemas') ?? doEstado(eu && eu.orbs);
     if (t.nivel == null) t.nivel = doCampo('tr-level') ?? doEstado(eu && eu.level);
-    if (t.ouro != null || t.gemas != null || t.nivel != null) treinador = t;
+    // Quanto falta para o próximo nível. Desde a v1.542 o jogo só escreve a porcentagem em #tr-xp-txt ("41,27%"), e no
+    // Ultra o painel inteiro some. Primeiro vem do estado (xp, xpNivel, xpProximo, a mesma conta que o jogo faz), e
+    // só sem ele vem do texto da barra.
+    let progresso = null;
+    const xpTotal = doEstado(eu && eu.xp);
+    const xpProx = doEstado(eu && eu.xpProximo);
+    if (xpTotal != null && xpProx != null) {
+      const base = doEstado(eu.xpNivel) || 0;
+      const dentro = Math.max(0, xpTotal - base);
+      const faixa = Math.max(1, xpProx - base);
+      progresso = { pct: Math.min(99.99, Math.floor((dentro / faixa) * 10_000) / 100), dentro, faixa, falta: Math.max(0, faixa - dentro) };
+    } else {
+      const m = (($('#tr-xp-txt') || {}).textContent || '').trim().match(/^(\d{1,3}(?:[.,]\d{1,2})?)\s*%$/);
+      if (m) progresso = { pct: Number(m[1].replace(',', '.')), dentro: null, faixa: null, falta: null };
+    }
+    if (progresso) t.progresso = progresso;
+    if (t.ouro != null || t.gemas != null || t.nivel != null || t.progresso) treinador = t;
   }
 
   // Hunt: "Numel · nível 500" ou "Ancient Pupitar · Outland 3 · nível 150"

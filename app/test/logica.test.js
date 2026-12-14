@@ -211,6 +211,37 @@ test('leitor: ouro, diamantes e gemas dos campos do treinador, mesmo com o paine
   }
 });
 
+test('leitor: XP do treinador no nível no Ultra (estado da /hunt, senão a porcentagem da barra)', () => {
+  const antes = { document: globalThis.document, window: globalThis.window };
+  const pagina = (campos) => ({
+    body: { innerText: 'MODO ULTRA ECONOMIA\ncaçando\nXP treinador\n31.677.180.133\n5.781.683.413/h', children: [] },
+    documentElement: { classList: { contains: () => true } },
+    querySelector: (sel) => {
+      const id = sel.startsWith('#') ? sel.slice(1) : null;
+      return id && campos[id] != null ? { textContent: campos[id], innerText: campos[id] } : null;
+    },
+    querySelectorAll: () => [],
+  });
+  try {
+    // Pelo estado: a mesma conta que o jogo faz (xp − xpNivel) / (xpProximo − xpNivel).
+    globalThis.window = { __pokeidleHunt: { calculo: { eu: () => ({ level: 910, xp: 1_250, xpNivel: 1_000, xpProximo: 2_000, gold: 5 }) } } };
+    globalThis.document = pagina({ 'tr-xp-txt': '99,00%' });
+    let l = lerTelaDoJogo([]);
+    assert.equal(l.estado, 'jogando');
+    assert.equal(l.treinador.nivel, 910);
+    assert.deepEqual(l.treinador.progresso, { pct: 25, dentro: 250, faixa: 1_000, falta: 750 });
+    // Sem o estado: lê "41,27%" da barra escondida.
+    globalThis.window = {};
+    globalThis.document = pagina({ 'tr-xp-txt': '41,27%', 'tr-level': '633' });
+    l = lerTelaDoJogo([]);
+    assert.equal(l.treinador.nivel, 633);
+    assert.deepEqual(l.treinador.progresso, { pct: 41.27, dentro: null, faixa: null, falta: null });
+  } finally {
+    globalThis.document = antes.document;
+    globalThis.window = antes.window;
+  }
+});
+
 test('leitor: estoque de poções e revives com ponto de milhar ("21.498") vira 21498', async () => {
   const chip = (title, q, on = true) => ({ title, classList: { contains: (c) => c === 'on' && on }, querySelector: () => ({ textContent: q }) });
   const caixas = {

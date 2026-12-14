@@ -208,19 +208,34 @@ function leiturasDe(c, onde) {
   return onde === 'baixo' ? itens.slice(0, 6) : itens;
 }
 
-const alternarFoco = (id, emFoco) => (emFoco ? window.launcher.mudarModo('grid') : window.launcher.focar(id)).then(atualizar);
+// XP do treinador no nível: o jogo esconde a própria barra no Ultra, então o cabeçalho mostra "Nv 910 · 41,27%".
+const pctXp = (p) => `${Number(p).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+const dicaXp = (nivel, prog) => {
+  if (!prog) return 'Nível do treinador';
+  const prox = nivel ? ` para o nível ${fmt(nivel + 1)}` : '';
+  return prog.falta != null ? `XP do treinador: ${pctXp(prog.pct)}. Faltam ${fmt(prog.falta)} xp${prox}.` : `XP do treinador: ${pctXp(prog.pct)}${prox}.`;
+};
+
+const alternarFoco =(id, emFoco) => (emFoco ? window.launcher.mudarModo('grid') : window.launcher.focar(id)).then(atualizar);
 
 function cartao(c, i, tela, ui) {
   const [tipo, rotulo, chave] = estadoDe(c);
   const l = c.leitura || {};
   const w = tela.celula.width;
   const nivel = l.treinador && l.treinador.nivel;
+  const prog = l.treinador && l.treinador.progresso;
   const emFoco = ui.modo === 'foco' && (ui.foco === c.id || (!ui.foco && i === 0));
   const cab = el('div', { class: 'cab' }, [
     el('i', { class: 'alca', title: 'Arrastar para trocar de lugar' }),
     el('span', { class: 'av', 'data-i': String(i % 4), textContent: inicial(c, i) }),
     el('b', { textContent: c.nome }),
-    nivel ? el('span', { class: 'fraco nv', textContent: `Nv ${fmt(nivel)}` }) : null,
+    nivel || prog ? el('span', { class: 'fraco nv', title: dicaXp(nivel, prog) }, [
+      el('span', {}, [
+        nivel ? el('span', { textContent: `Nv ${fmt(nivel)}` }) : null,
+        prog ? el('span', { class: nivel ? 'nv-pct' : '', textContent: nivel ? ` · ${pctXp(prog.pct)}` : pctXp(prog.pct) }) : null,
+      ]),
+      prog ? el('i', { class: 'xpbar', 'aria-hidden': 'true' }, [el('i', { style: `width:${Math.max(2, Math.min(100, prog.pct))}%` })]) : null,
+    ]) : null,
     el('span', { class: `stt ${tipo === 'ask' ? 'ask' : ''}` }, [marca(tipo), el('span', { textContent: rotulo })]),
     el('span', { class: 'sp' }),
     el('span', { class: 'zoom' }, [

@@ -79,7 +79,15 @@ function duracao(seg) {
 
 const estadoHtml = (estado) => `<span class="stt ${ESPERA_VOCE.has(estado) ? 'ask' : ''}"><i class="st ${MARCA[estado] || 'off'}"></i>${esc(ROTULOS[estado] || estado)}</span>`;
 const inicial = (nome) => esc(String(nome || '?').trim().charAt(0) || '?');
-const nivelDe = (c) => (c.leitura && c.leitura.treinador && c.leitura.treinador.nivel ? ` <span class="muted">Nv ${fmt(c.leitura.treinador.nivel)}</span>` : '');
+// "Nv 910 · 41,27%": o XP do treinador no nível, que o jogo esconde no modo Ultra.
+const pctXp = (p) => `${Number(p).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+const nivelDe = (c) => {
+  const t = c.leitura && c.leitura.treinador;
+  if (!t || (!t.nivel && !t.progresso)) return '';
+  const partes = [t.nivel ? `Nv ${fmt(t.nivel)}` : '', t.progresso ? pctXp(t.progresso.pct) : ''].filter(Boolean).join(' · ');
+  const dica = t.progresso && t.progresso.falta != null ? ` title="Faltam ${esc(fmt(t.progresso.falta))} xp para o próximo nível"` : '';
+  return ` <span class="muted"${dica}>${partes}</span>`;
+};
 const huntDe = (c) => {
   const l = c.leitura || {};
   return l.hunt ? `${l.hunt.nome} · nível ${fmt(l.hunt.nivel)}` : l.cacando ? 'caçando' : '—';
