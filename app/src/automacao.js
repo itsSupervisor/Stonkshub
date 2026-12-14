@@ -1,3 +1,5 @@
+import { REGRAS_VENDA_PADRAO, validarVenda } from './venda.js';
+
 // Automação upar × farmar × ouro: decide o OBJETIVO da conta agora e escolhe a melhor hunt para ele
 // com o ranking da extensão /hunt. Tudo aqui é puro (sem Electron), para testar.
 //
@@ -33,6 +35,11 @@ export const REGRAS_PADRAO = Object.freeze({
   minutosMinimosDeBonusShiny: 10, // não vai caçar shiny se o bônus acaba em menos que isso
   prioridadeBonus: 'shiny', // bônus de shiny e bônus de XP ao mesmo tempo: 'shiny' ou 'upar' ganha
 
+  // Farmar Outland: "o tempo todo" ganha de tudo (bônus, cotas e Boost dos Atrasados). Outland 0 = a mais alta que o
+  // nível abre; um número fixo vale até ele (se o nível ainda não abre, usa a mais alta liberada).
+  farmSempre: false,
+  outlandFixa: 0,
+
   pararDeUparNoNivel: null, // chegou nesse nível → não upa mais
   intervaloMinimoMinutos: 10, // no máximo uma troca de hunt a cada N minutos
 
@@ -46,6 +53,9 @@ export const REGRAS_PADRAO = Object.freeze({
   preyPagas: false,
   preyTetoDia: 0,
   preyMetaEstrelas: 4,
+
+  // Venda dos drops no Mercado (pela Rotom). Começa desligada; ver venda.js.
+  ...REGRAS_VENDA_PADRAO,
 });
 
 // Outlands: número → nível mínimo do treinador (lido do mapa do jogo em 08/12/2026, v1.528.12).
@@ -60,6 +70,12 @@ export function melhorOutland(nivel) {
   let melhor = 1;
   for (const [n, min] of OUTLANDS) if ((nivel ?? 0) >= min) melhor = n;
   return melhor;
+}
+
+// A Outland do farm: a escolhida no painel, se o nível já abre; senão (ou com 0) a mais alta liberada.
+export function outlandDoFarm(nivel, fixa) {
+  const melhor = melhorOutland(nivel);
+  return fixa > 0 ? Math.min(fixa, melhor) : melhor;
 }
 
 export const REGIOES = ['kanto', 'outland', 'johto', 'orre', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'];
@@ -104,6 +120,9 @@ export function validarRegras(entrada = {}) {
   r.preyTetoDia = Math.floor(num(entrada.preyTetoDia, 0, 1e15, 0) || 0);
   r.preyPagas = entrada.preyPagas === true && r.preyTetoDia > 0;
   r.preyMetaEstrelas = Math.floor(num(entrada.preyMetaEstrelas, 1, 5, REGRAS_PADRAO.preyMetaEstrelas));
+  r.farmSempre = entrada.farmSempre === true;
+  r.outlandFixa = Math.floor(num(entrada.outlandFixa, 0, OUTLANDS.length, 0));
+  Object.assign(r, validarVenda(entrada));
   return r;
 }
 
@@ -128,7 +147,10 @@ export function decidir(leitura, regras, ctx = {}) {
   const restante = (obj) => Math.max(0, (regras[`horas${obj[0].toUpperCase()}${obj.slice(1)}`] || 0) * 60 - uso[obj]);
   const podeUpar = !(regras.pararDeUparNoNivel && nivel != null && nivel >= regras.pararDeUparNoNivel);
 
-  // 0) Boost dos Atrasados: enquanto durar, upar ganha de tudo (é para isso que ele foi comprado).
+  // 0) "Farmar Outland o tempo todo": ganha de tudo, até do Boost dos Atrasados.
+  if (regras.farmSempre) return { alvo: 'farm', motivo: 'farmar Outland o tempo todo (ligado nos filtros)' };
+
+  // 0b) Boost dos Atrasados: enquanto durar, upar ganha de tudo (é para isso que ele foi comprado).
   const at = ctx.atrasados;
   if (regras.uparNoAtrasados && at && at.ativo && podeUpar) {
     return { alvo: 'upar', atrasados: true, motivo: `Boost dos Atrasados: XP ×${at.mult} até o nv ${at.alvo}` };
@@ -195,7 +217,7 @@ export function escolherHunt(objetivo, ranking, nivel, regras) {
   else if (objetivo === 'shiny') linha = m.shiny;
   if (!linha || !REGIOES.includes(linha.regiao) || !/^[a-z0-9_]{1,60}$/.test(linha.slug || '')) return null;
   const alvo = { regiao: linha.regiao, slug: linha.slug, nome: linha.nome };
-  if (objetivo === 'farm' || linha.regiao === 'outland') alvo.outland = melhorOutland(nivel);
+  if (objetivo === 'farm' || linha.regiao === 'outland') alvo.outland = outlandDoFarm(nivel, (regras && regras.outlandFixa) || 0);
   return alvo;
 }
 

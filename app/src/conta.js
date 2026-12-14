@@ -5,6 +5,7 @@ import { WebContentsView, session } from 'electron';
 import { scriptLeitor, scriptClicarBotao } from './leitor.js';
 import { scriptIrParaHunt, scriptListarAreas, scriptRankingHunt, scriptBonusJogo, scriptSubirTorre, scriptLerTorre, scriptModoDoJogo, scriptLerPrey, scriptAgirPrey } from './acoes-jogo.js';
 import { decidirPrey, livroDoDia } from './prey.js';
+import { decidirVenda, scriptLerVenda, scriptAnunciar, ITENS_VENDA } from './venda.js';
 import { validarTorre, estadoDoDia, deveSubirTorre, resultadoDaTorre, nomeDoAlvo, TENTATIVAS_POR_DIA } from './torre.js';
 import { scriptVigiaShiny, lerShinys, textoShiny } from './shiny.js';
 import { decidir, podeTrocar, estaNaHunt, escolherHunt, objetivoDaHunt, diaDasCotas, REGRAS_PADRAO } from './automacao.js';
@@ -107,6 +108,8 @@ export class Conta {
       /* primeira vez */
     }
     this.preyEm = 0;
+    this.vendaEm = 0;
+    this.vendaEstado = null;
     this.preyEstado = null;
 
     // Minutos em cada objetivo no "dia" das cotas (vira às 18:00 de Brasília). Persistido.
@@ -860,6 +863,47 @@ export class Conta {
     }
   }
 
+  // Venda dos drops (pedido do dono): a cada N minutos lê inventário e Mercado e faz no máximo um anúncio. Na torre não mexe.
+  async verificarVenda(leitura) {
+    const r = this.regras;
+    if (!r.vendaLigada || leitura.estado !== 'jogando' || this.naTorre) return;
+    if (Date.now() - this.vendaEm < r.vendaACadaMinutos * 60_000) return;
+    this.vendaEm = Date.now();
+    if (!this.temSniper) {
+      this.vendaEstado = { em: Date.now(), motivo: 'a Rotom Sniper não está ligada nesta conta (Extensões)' };
+      return;
+    }
+    const wc = this.webContents;
+    if (!wc) return;
+    const ids = ITENS_VENDA.map((i) => i.id).filter((id) => r.vendaItens[id] && r.vendaItens[id].ativo);
+    if (!ids.length) {
+      this.vendaEstado = { em: Date.now(), motivo: 'nenhum item marcado para vender' };
+      return;
+    }
+    const lido = await comLimite(wc.executeJavaScript(scriptLerVenda(ids), true), 60_000, 'a leitura do Mercado demorou demais');
+    if (!lido || !lido.ok) {
+      this.vendaEstado = { em: Date.now(), motivo: (lido && lido.motivo) || 'sem resposta do jogo' };
+      return;
+    }
+    const passo = decidirVenda(lido, r);
+    const anterior = this.vendaEstado || {};
+    this.vendaEstado = { em: Date.now(), motivo: passo.motivo, inventario: lido.inventario, anunciosAbertos: lido.meus.length, ultimaVenda: anterior.ultimaVenda || null };
+    if (passo.tipo !== 'anunciar') return;
+    const feito = await comLimite(wc.executeJavaScript(scriptAnunciar(passo), true), 30_000, 'o anúncio demorou demais').catch((e) => ({ ok: false, motivo: e.message }));
+    if (feito && feito.ok) {
+      this.vendaEstado.motivo = `anunciou ${passo.motivo}`;
+      this.vendaEstado.ultimaVenda = { em: Date.now(), itemId: passo.itemId, nome: passo.nome, qtd: passo.qtd, preco: passo.preco };
+      this.registrar(`venda: anunciou ${passo.motivo}`);
+      this.avisar(this, 'Drop à venda', `${passo.qtd}× ${passo.nome} a ${passo.preco} Gemas cada (o mais barato estava ${passo.menorDosOutros}).`, { notificar: true });
+    } else {
+      const motivo = (feito && feito.motivo) || 'sem resposta';
+      this.vendaEstado.motivo = `não deu: ${motivo} (${passo.motivo})`;
+      this.registrar(`venda: ${this.vendaEstado.motivo}`);
+      this.avisar(this, 'Não consegui anunciar', `${passo.nome}: ${motivo}`, { notificar: true });
+      this.vendaEm = Date.now() + 20 * 60_000; // espera mais antes de tentar de novo
+    }
+  }
+
   // Uma rodada do vigia: lê a tela e corrige o que dá para corrigir sozinho.
   async verificar() {
     if (this.ocupada || this.pausada || !this.jogo.automacao) return;
@@ -888,6 +932,9 @@ export class Conta {
       await this.verificarTorre(leitura).catch((erro) => this.registrar(`torre: ${String(erro.message || erro).slice(0, 200)}`));
       await this.verificarPrey(leitura).catch((erro) => {
         this.preyEstado = { em: Date.now(), motivo: `erro: ${String(erro.message || erro).slice(0, 200)}` };
+      });
+      await this.verificarVenda(leitura).catch((erro) => {
+        this.vendaEstado = { em: Date.now(), motivo: `erro: ${String(erro.message || erro).slice(0, 200)}` };
       });
       this.gravarHistoricoSePreciso(leitura);
       await this.verificarSniper().catch((erro) => {
@@ -1049,6 +1096,7 @@ export class Conta {
           : null,
         rankingErro: this.ranking ? null : this.rankingErro || null,
         prey: this.preyEstado,
+        venda: this.vendaEstado,
       },
       sniper: this.temSniper || this.temRadar
         ? {

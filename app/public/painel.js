@@ -214,7 +214,8 @@ function linhaAutomacao(c) {
     <div class="linha">Bônus agora: ${bonusTxt(a.bonus)}</div>
     <div class="linha">/hunt${a.ranking && a.ranking.pokemon ? ' (' + esc(a.ranking.pokemon.nome) + ')' : ''}: ${m
       ? `upar <b>${esc(nomeHunt(r.uparXpDo === 'pokemon' ? m.xpPokemon : m.xpTreinador))}</b> · farm <b>${esc(nomeHunt(m.outland))}</b> · ouro <b>${esc(nomeHunt(m.ouro))}</b> · shiny <b>${esc(nomeHunt(m.shiny))}</b>${bonus}`
-      : esc(a.rankingErro || 'aguardando o ranking')}</div>`;
+      : esc(a.rankingErro || 'aguardando o ranking')}</div>${r.vendaLigada ? `
+    <div class="linha">Venda de drops: ${esc(a.venda ? a.venda.motivo : 'ainda não olhou o Mercado')}</div>` : ''}`;
 }
 
 // ---------- Painel de filtros (montado uma vez por conta, para não apagar o que está sendo editado) ----------
@@ -242,6 +243,7 @@ const IMAGENS_FILTRO = {
   atrasados: 'https://pokeidle.io/img/menu-diamante.png',
   prey: 'https://pokeidle.io/img/itens/style-card.png',
   limites: 'https://pokeidle.io/img/itens/guild-escudo.png',
+  venda: 'https://pokeidle.io/img/itens/fragmento-chave.png',
 };
 const ICONES_FILTRO = {
   upar: '<path d="M4 18l6-6 4 4 6-8"/><path d="M15 8h5v5"/>',
@@ -250,7 +252,15 @@ const ICONES_FILTRO = {
   atrasados: '<path d="M14 4c3.5 0 6 2.5 6 6-2 2.2-5 4.5-8 6l-4-4c1.5-3 3.8-6 6-8z"/><circle cx="14.5" cy="9.5" r="1.6"/><path d="M8 12l-3 .5L4 15l4-.5M12 16l-.5 3L9 20l.5-4"/>',
   prey: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   limites: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12h7"/>',
+  farm: '<path d="M3 20l5-9 4 6 3-4 6 7z"/><circle cx="16.5" cy="6.5" r="2"/>',
+  venda: '<path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
 };
+
+// Outlands: número → nível mínimo (o mesmo de src/automacao.js, lido do mapa do jogo em 08/12/2026).
+const OUTLANDS_NIVEL = [0, 0, 0, 1000, 1250, 1500, 1800, 2000, 2250, 2500, 3000, 3250, 3500, 4000, 5000, 6000, 7000, 8000, 10000, 11000,
+  12000, 14000, 15000, 17000, 19000, 21000, 24000, 28000, 32000, 36000, 38000, 40000, 41000, 43000, 45000, 48000, 52000, 58000, 60000, 65000];
+// Drops que a venda conhece (os mesmos de src/venda.js).
+const ITENS_VENDA = [[70000, 'Boss Token'], [70011, 'Fragmento de Chave'], [70013, 'Fragmento de Bicicleta'], [70012, 'Fragmento de Shiny Stone']];
 function legenda(texto, icone) {
   const ico = criar('span', { className: `ico-filtro ico-${icone}` });
   const desenho = () => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_FILTRO[icone]}</svg>`;
@@ -310,13 +320,48 @@ function formularioAutomacao(c) {
   const estrelasTxt = (n) => (n ? '★'.repeat(n) : '');
   const estadoPrey = !pr ? 'Ainda não leu o Prey desta conta.'
     : `Agora: ${pr.motivo}.${(pr.cartelas || []).map((x, i) => (x.bonus ? ` Cartela ${i + 1}: ${x.nome || (x.pk != null ? 'escolhida' : 'sem escolha')}, ${({ dano: 'Dano', defesa: 'Defensivo', captura: 'Capture Boost', spawn: 'Spawn' })[x.bonus] || x.bonus} ${estrelasTxt(x.est)}.` : '')).join('')} Gasto hoje: ${fmtCoins(pr.gastoHoje || 0)} Coins em ${pr.roletadasHoje || 0} roletada(s).`;
+  const farmSempre = criar('input', { type: 'checkbox', checked: r.farmSempre === true });
+  const nivelConta = c.leitura && c.leitura.treinador && c.leitura.treinador.nivel;
+  const outlandFixa = escolha(String(r.outlandFixa || 0), [
+    ['0', 'A mais alta que o nível abre'],
+    ...OUTLANDS_NIVEL.map((min, i) => [String(i + 1), `Outland ${i + 1}${min ? ` (nv ${min.toLocaleString('pt-BR')}+)` : ''}${nivelConta != null && nivelConta < min ? ' · ainda fechada' : ''}`]),
+  ]);
+
+  const vendaLigada = criar('input', { type: 'checkbox', checked: r.vendaLigada === true });
+  const vendaDesconto = numeroInput(r.vendaDesconto ?? 1, { min: 0, step: 1 });
+  const vendaMax = numeroInput(r.vendaMaxAnuncios ?? 3, { min: 1, max: 15 });
+  const vendaACada = numeroInput(r.vendaACadaMinutos ?? 10, { min: 5 });
+  const vi = r.vendaItens || {};
+  const camposVenda = ITENS_VENDA.map(([id, nome]) => {
+    const v = vi[id] || {};
+    return {
+      id,
+      ativo: criar('input', { type: 'checkbox', checked: v.ativo === true }),
+      guardar: numeroInput(v.guardar ?? 0, { min: 0 }),
+      minimo: numeroInput(v.minimo || '', { min: 1, placeholder: 'obrigatório' }),
+      lote: numeroInput(v.lote ?? 0, { min: 0 }),
+      nome,
+    };
+  });
+  const vd = c.automacao && c.automacao.venda;
+  const estadoVenda = !vd ? 'Ainda não olhou o Mercado nesta conta.'
+    : `Agora: ${vd.motivo}.${vd.anunciosAbertos != null ? ` Anúncios abertos: ${vd.anunciosAbertos}.` : ''}${vd.ultimaVenda ? ` Último anúncio: ${vd.ultimaVenda.qtd}× ${vd.ultimaVenda.nome} a ${vd.ultimaVenda.preco} Gemas.` : ''}`;
+
   const status = criar('span', { className: 'status' });
   const salvar = criar('button', { type: 'submit', className: 'principal', textContent: 'Salvar filtros' });
 
   const form = criar('form', { className: 'form-auto' }, [
     criar('div', { className: 'topo' }, [criar('h2', { textContent: c.nome }), criar('label', { className: 'check' }, [ativa, 'Ligada'])]),
-    criar('p', { className: 'nota', textContent: 'A hunt é escolhida sozinha pela extensão /hunt: upar = mais XP/h, farm = a Outland mais alta que o nível abre, ouro = mais ouro/h, shiny = mais shiny/h (fora da Outland).' }),
+    criar('p', { className: 'nota', textContent: 'A hunt é escolhida sozinha pela extensão /hunt: upar = mais XP/h, farm = a Outland escolhida abaixo (ou a mais alta que o nível abre), ouro = mais ouro/h, shiny = mais shiny/h (fora da Outland).' }),
     criar('div', { className: 'duas' }, [campo('Quando decidir', modo), campo('Upar olhando o', uparXpDo)]),
+    criar('fieldset', {}, [
+      legenda('Farmar Outland', 'farm'),
+      criar('p', { className: 'nota', textContent: 'Ligado, a conta vai para a Outland e fica lá: ganha de bônus de XP, cotas e do Boost dos Atrasados. Desligado, ela farma quando os outros filtros mandam (cota "Farmar" ou "Com as cotas cumpridas").' }),
+      criar('div', { className: 'duas' }, [
+        criar('label', { className: 'check' }, [farmSempre, 'Farmar Outland o tempo todo']),
+        campo('Qual Outland', outlandFixa, 'Se o nível ainda não abre a escolhida, vai na mais alta liberada.'),
+      ]),
+    ]),
     criar('fieldset', {}, [
       legenda('Upar quando tiver bônus', 'upar'),
       criar('div', { className: 'duas' }, [
@@ -361,6 +406,22 @@ function formularioAutomacao(c) {
       ]),
     ]),
     criar('fieldset', {}, [
+      legenda('Vender drops no Mercado (Gemas)', 'venda'),
+      criar('p', { className: 'nota', textContent: 'Anuncia sozinho os drops que passarem do "guardar", 1 Gema (ou o desconto) abaixo do mais barato dos outros, nunca abaixo do seu mínimo. Um anúncio por vez, só um por item. Precisa da Rotom Sniper ligada na conta. O jogo cobra 15% de taxa na venda em Gemas. ' + estadoVenda }),
+      criar('label', { className: 'check' }, [vendaLigada, 'Vender drops sozinho']),
+      ...camposVenda.map((f) => criar('div', { className: 'item-venda' }, [
+        criar('label', { className: 'check' }, [f.ativo, f.nome]),
+        campo('Guardar', f.guardar),
+        campo('Mínimo (Gemas/un)', f.minimo),
+        campo('Lote (0 = tudo)', f.lote),
+      ])),
+      criar('div', { className: 'tres' }, [
+        campo('Desconto (Gemas)', vendaDesconto, 'abaixo do mais barato'),
+        campo('Anúncios abertos no máximo', vendaMax, '5 sem VIP, 15 com VIP'),
+        campo('Olhar o Mercado a cada (min)', vendaACada),
+      ]),
+    ]),
+    criar('fieldset', {}, [
       legenda('Limites', 'limites'),
       criar('div', { className: 'duas' }, [campo('Parar de upar no nível', pararNivel), campo('No máximo uma troca a cada (min)', intervalo)]),
     ]),
@@ -397,7 +458,16 @@ function formularioAutomacao(c) {
         preyPagas: preyPagas.checked,
         preyTetoDia: preyTeto.value === '' ? 0 : Math.round(Number(preyTeto.value) * 1e6),
         preyMetaEstrelas: preyMeta.value,
+        farmSempre: farmSempre.checked,
+        outlandFixa: outlandFixa.value,
+        vendaLigada: vendaLigada.checked,
+        vendaDesconto: vendaDesconto.value,
+        vendaMaxAnuncios: vendaMax.value,
+        vendaACadaMinutos: vendaACada.value,
+        vendaItens: Object.fromEntries(camposVenda.map((f) => [f.id, { ativo: f.ativo.checked, guardar: f.guardar.value, minimo: f.minimo.value, lote: f.lote.value }])),
       };
+      const semMinimo = camposVenda.filter((f) => f.ativo.checked && !(Number(f.minimo.value) > 0)).map((f) => f.nome);
+      if (semMinimo.length) throw new Error(`ponha o mínimo em Gemas de: ${semMinimo.join(', ')}`);
       await api(`/api/contas/${encodeURIComponent(c.id)}/automacao`, { method: 'POST', body: JSON.stringify(corpo) });
       status.textContent = 'Salvo.';
       atualizar();

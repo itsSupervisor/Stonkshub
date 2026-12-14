@@ -190,3 +190,27 @@ test('Boost dos Atrasados: upa sempre enquanto durar, com o intervalo dele', () 
   assert.equal(podeTrocar({ ultimaTrocaEm: 0, agora: 3 * 60_000, regras: regrasTroca }), true);
   assert.equal(podeTrocar({ ultimaTrocaEm: 0, agora: 2 * 60_000, regras: regrasTroca }), false);
 });
+
+test('Farmar Outland o tempo todo: ganha do Boost dos Atrasados, de bônus e de cotas', () => {
+  const r = validarRegras({ ativa: true, modo: 'trocar', farmSempre: true, horasUpar: 10 });
+  assert.equal(r.farmSempre, true);
+  const atrasados = { ativo: true, alvo: 4292, nivel: 3600, mult: 10 };
+  const d = decidir(leitura(3600, evento(500)), r, ctx({ atrasados, bonusShiny: { mult: 3, restaMin: 60 } }));
+  assert.equal(d.alvo, 'farm');
+  assert.match(d.motivo, /tempo todo/);
+  // Desligado (o padrão): o Boost dos Atrasados volta a mandar upar
+  assert.equal(validarRegras({}).farmSempre, false);
+  assert.equal(decidir(leitura(3600), regras(), ctx({ atrasados })).alvo, 'upar');
+  // Automação desligada continua sem mexer
+  assert.equal(decidir(leitura(3600), validarRegras({ farmSempre: true }), ctx()).alvo, null);
+});
+
+test('Outland escolhida: vale até a mais alta que o nível abre', () => {
+  assert.equal(validarRegras({}).outlandFixa, 0);
+  assert.equal(validarRegras({ outlandFixa: '7' }).outlandFixa, 7);
+  assert.equal(validarRegras({ outlandFixa: 99 }).outlandFixa, 40);
+  assert.equal(validarRegras({ outlandFixa: -3 }).outlandFixa, 0);
+  assert.equal(escolherHunt('farm', ranking, 3600, regras({ outlandFixa: 5 })).outland, 5);
+  assert.equal(escolherHunt('farm', ranking, 3600, regras({ outlandFixa: 20 })).outland, 13); // a 20 ainda está fechada
+  assert.equal(escolherHunt('farm', ranking, 3600, regras({ outlandFixa: 0 })).outland, 13);
+});

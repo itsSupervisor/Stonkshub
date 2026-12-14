@@ -159,6 +159,10 @@ details.mais-info summary { cursor: pointer; color: var(--muted); font-size: 13p
 .ico-atrasados { --c: #ff8a5c; }
 .ico-prey { --c: #c38bff; }
 .ico-limites { --c: var(--muted); }
+.ico-farm { --c: #5fd39b; }
+.ico-venda { --c: #4fd1e8; }
+.form-auto .item-venda { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 10px; align-items: end; }
+@media (max-width: 460px) { .form-auto .item-venda { grid-template-columns: 1fr 1fr; } }
 .ico-filtro.com-imagem { background: color-mix(in srgb, var(--c, var(--accent)) 12%, var(--surface-2)); }
 .ico-filtro img { width: 24px; height: 24px; object-fit: contain; }
 .form-auto label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; min-width: 0; }
