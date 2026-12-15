@@ -94,6 +94,8 @@ button:disabled { opacity: .5; cursor: default; }
 
 .av { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font: 500 12px var(--font-display); color: var(--muted); flex: none; text-transform: uppercase; }
 .av.xl { width: 52px; height: 52px; font-size: 16px; }
+.av.com-main { overflow: hidden; }
+.av.com-main img { width: 82%; height: 82%; object-fit: contain; image-rendering: pixelated; }
 
 .mini { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); text-decoration: none; min-height: 48px; }
 .mini:first-child { border-top: 0; }
@@ -128,6 +130,8 @@ button:disabled { opacity: .5; cursor: default; }
 .achados { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .achados .drop.shiny { border-color: #e7c24a; }
 .achados .drop.vazio { opacity: .6; }
+.achados .drop { display: inline-flex; align-items: center; gap: 5px; }
+.drop-ico { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; flex: none; }
 .aviso { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--warn); background: var(--surface-2); border-radius: 0 var(--radius-s) var(--radius-s) 0; font-size: 13px; }
 .aviso.ask { border-left-color: var(--accent-line); }
 .erro { color: var(--err); font-size: 13px; word-break: break-word; }

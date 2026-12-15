@@ -242,8 +242,37 @@ export function lerTelaDoJogo(nomesDosDrops) {
 
   const temClasse = (sel, classe) => !!($(sel) && $(sel).classList.contains(classe));
 
+  // Main da conta: o Pokémon ativo da equipe (#time .poke-linha.ativo). O jogo desenha o sprite num canvas;
+  // tiramos uma foto pequena (48 px) para o cartão da conta no painel. Sem ele, o painel mostra a letra.
+  let main = null;
+  try {
+    const linha = document.querySelector('#time .poke-linha.ativo') || document.querySelector('#time .poke-linha');
+    if (linha) {
+      const nomeEl = linha.querySelector('.pl-nome');
+      const nomeMain = nomeEl ? String(nomeEl.textContent || '').replace(/\s+/g, ' ').replace(/\s*(Nv|Lv)\.?\s*\d.*$/i, '').trim().slice(0, 40) : '';
+      let imagem = null;
+      const fonte = linha.querySelector('canvas, img');
+      const w = fonte && (fonte.tagName === 'CANVAS' ? fonte.width : fonte.naturalWidth);
+      const h = fonte && (fonte.tagName === 'CANVAS' ? fonte.height : fonte.naturalHeight);
+      if (w > 1 && h > 1) {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 48;
+        const ctx = cv.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const esc = Math.min(48 / w, 48 / h);
+        const nw = Math.round(w * esc), nh = Math.round(h * esc);
+        ctx.drawImage(fonte, (48 - nw) >> 1, (48 - nh) >> 1, nw, nh);
+        const url = cv.toDataURL('image/png');
+        // Canvas ainda vazio (sprite carregando) vira um PNG minúsculo: ignora.
+        if (url.startsWith('data:image/png') && url.length > 400 && url.length < 30000) imagem = url;
+      }
+      if (nomeMain || imagem) main = { nome: nomeMain || null, imagem };
+    }
+  } catch (e) { main = null; }
+
   return {
     estado,
+    main,
     cacando: /\bcaçando\b/i.test(texto),
     sessao: (texto.match(/Sess[ãa]o\s+((?:\d+h\s*)?\d+\s*min)/i) || [])[1] || (() => {
       // Relógio da sessão no placar (v1.542): "1:23:45" ou "12:34".

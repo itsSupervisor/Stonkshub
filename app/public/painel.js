@@ -79,6 +79,16 @@ function duracao(seg) {
 
 const estadoHtml = (estado) => `<span class="stt ${ESPERA_VOCE.has(estado) ? 'ask' : ''}"><i class="st ${MARCA[estado] || 'off'}"></i>${esc(ROTULOS[estado] || estado)}</span>`;
 const inicial = (nome) => esc(String(nome || '?').trim().charAt(0) || '?');
+// Bolinha da conta: o sprite do Pokémon main (o ativo da equipe), lido da tela do jogo. Sem ele, a inicial.
+const SPRITE_VALIDO = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+const avatar = (c, tam = '') => {
+  const m = c.leitura && c.leitura.main;
+  const cls = `av${tam ? ' ' + tam : ''}`;
+  if (m && typeof m.imagem === 'string' && SPRITE_VALIDO.test(m.imagem)) {
+    return `<span class="${cls} com-main" title="${esc(m.nome || 'Main')}"><img src="${m.imagem}" alt="${esc(m.nome || 'Main')}"></span>`;
+  }
+  return `<span class="${cls}">${inicial(c.nome)}</span>`;
+};
 // "Nv 910 · 41,27%": o XP do treinador no nível, que o jogo esconde no modo Ultra.
 const pctXp = (p) => `${Number(p).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const nivelDe = (c) => {
@@ -118,7 +128,7 @@ function renderInicio(j) {
     .join('');
   $('lista-contas').innerHTML = contas
     .map(
-      (c) => `<a class="mini" href="#contas/${encodeURIComponent(c.id)}"><span class="av">${inicial(c.nome)}</span><span class="grow"><b>${esc(c.nome)}</b>${nivelDe(c)}<small>${esc(huntDe(c))}</small></span>${c.estoque && c.estoque.baixo && c.estado === 'jogando' ? '<span class="stt"><i class="st warn"></i>Estoque baixo</span>' : estadoHtml(c.estado)}</a>`,
+      (c) => `<a class="mini" href="#contas/${encodeURIComponent(c.id)}">${avatar(c)}<span class="grow"><b>${esc(c.nome)}</b>${nivelDe(c)}<small>${esc(huntDe(c))}</small></span>${c.estoque && c.estoque.baixo && c.estado === 'jogando' ? '<span class="stt"><i class="st warn"></i>Estoque baixo</span>' : estadoHtml(c.estado)}</a>`,
     )
     .join('');
   $('avisos-curtos').innerHTML = linhasAvisos(j.atividade.slice(0, 5)) || '<p class="muted">Nenhum aviso ainda.</p>';
@@ -152,10 +162,10 @@ function cartao(c) {
     n == null ? '' : `<div class="row"><div class="grow">${rot}<small>${fmt(n)}${extra ? ' · ' + esc(extra) : ''}</small>${max ? `<div class="bar ${baixo ? 'warn' : ''}"><i style="width:${Math.max(2, Math.min(100, (n / max) * 100))}%"></i></div>` : ''}</div>${baixo ? '<span class="stt"><i class="st warn"></i>baixo</span>' : ''}</div>`;
   return `
     <section class="card conta" id="conta-${esc(c.id)}">
-      <div class="topo"><span class="av xl">${inicial(c.nome)}</span><div class="nome"><b>${esc(c.nome)}</b>${nivelDe(c)}<br>${estadoHtml(c.estado)}</div></div>
+      <div class="topo">${avatar(c, "xl")}<div class="nome"><b>${esc(c.nome)}</b>${nivelDe(c)}<br>${estadoHtml(c.estado)}</div></div>
       <div class="achados">
-        <span class="drop shiny">✨ Shiny: <b>${fmt(l.shiny ? l.shiny.vistos : null)}</b> vistos · <b>${fmt(l.shiny ? l.shiny.capturados : null)}</b> capturados</span>
-        ${drops.length ? drops.map(([n, q]) => `<span class="drop">${esc(n)} ×${fmt(q)}</span>`).join('') : '<span class="drop vazio">Nenhum drop raro na sessão</span>'}
+        <span class="drop shiny">${imgDrop(IMG_SHINY)}Shiny: <b>${fmt(l.shiny ? l.shiny.vistos : null)}</b> vistos · <b>${fmt(l.shiny ? l.shiny.capturados : null)}</b> capturados</span>
+        ${drops.length ? drops.map(([n, q]) => `<span class="drop">${imgDrop(imagemDoDrop(n))}${esc(n)} ×${fmt(q)}</span>`).join('') : '<span class="drop vazio">Nenhum drop raro na sessão</span>'}
       </div>
       ${DICAS[c.estado] ? `<div class="aviso ${ESPERA_VOCE.has(c.estado) ? 'ask' : ''}">${esc(DICAS[c.estado])}</div>` : ''}
       <div class="leituras">
@@ -180,12 +190,12 @@ function renderDecisao(j, id) {
   const c = j.contas.find((x) => x.id === id);
   if (!c) return ($('decisao').innerHTML = '<p class="muted">Conta não encontrada.</p>');
   if (c.estado !== 'outra-sessao') {
-    $('decisao').innerHTML = `<div class="topo" style="display:flex;gap:12px;align-items:center;margin-top:12px"><span class="av xl">${inicial(c.nome)}</span><div><b>${esc(c.nome)}</b>${nivelDe(c)}<br>${estadoHtml(c.estado)}</div></div><p class="muted" style="margin-top:18px">Nada para decidir agora.</p>`;
+    $('decisao').innerHTML = `<div class="topo" style="display:flex;gap:12px;align-items:center;margin-top:12px">${avatar(c, "xl")}<div><b>${esc(c.nome)}</b>${nivelDe(c)}<br>${estadoHtml(c.estado)}</div></div><p class="muted" style="margin-top:18px">Nada para decidir agora.</p>`;
     return;
   }
   const hunt = huntDe(c);
   $('decisao').innerHTML = `
-    <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><span class="av xl">${inicial(c.nome)}</span><div><b>${esc(c.nome)}</b>${nivelDe(c)}<br>${estadoHtml(c.estado)}</div></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:12px">${avatar(c, "xl")}<div><b>${esc(c.nome)}</b>${nivelDe(c)}<br>${estadoHtml(c.estado)}</div></div>
     <h2>${esc(c.nome)} foi aberta em outro aparelho</h2>
     <p class="muted" style="margin:0">O jogo só deixa a conta aberta em um lugar por vez. O servidor parou de jogar e está esperando você.</p>
     <div class="card" style="margin-top:20px"><b>Voltar ao launcher</b><p class="muted" style="margin:4px 0 0;font-size:13px">O launcher clica em "Jogar aqui" e volta a caçar${hunt !== '—' ? ' (' + esc(hunt) + ')' : ''}. O outro aparelho é desconectado.</p></div>
@@ -274,6 +284,31 @@ const ITENS_VENDA = [
   [70013, 'Fragmento de Bicicleta', 'https://pokeidle.io/img/itens/fragmento-bicicleta.png'],
   [70012, 'Fragmento de Shiny Stone', 'https://pokeidle.io/img/itens/fragmento-shiny-stone.png'],
 ];
+// Ícone do jogo para cada drop do cartão da conta (pelo nome que o leitor devolve).
+const IMG_JOGO = 'https://pokeidle.io/img/';
+const IMG_SHINY = IMG_JOGO + 'loja/shiny.png';
+const IMAGENS_DROP = [
+  [/boss token/, 'itens/boss-token.png'],
+  [/chave/, 'itens/fragmento-chave.png'],
+  [/bicicleta/, 'itens/fragmento-bicicleta.png'],
+  [/mega.*shiny|shiny.*mega/, 'itens/fragmento-mega-shiny.png'],
+  [/mega/, 'itens/fragmento-mega.png'],
+  [/ovo/, 'itens/fragmento-ovo-shiny.png'],
+  [/shiny stone/, 'itens/fragmento-shiny-stone.png'],
+  [/osso|bone/, 'itens/rare-bone.png'],
+  [/aoe/, 'itens/zmove/aoe-peca.png'],
+  [/tm|z-move/, 'itens/zmove/fragmento.png'],
+  [/mystic|m[íi]stico/, 'itens/mystic-ticket.png'],
+  [/safari/, 'itens/safari-ticket.png'],
+];
+function imagemDoDrop(nome) {
+  const n = String(nome || '').toLowerCase();
+  const achado = IMAGENS_DROP.find(([re]) => re.test(n));
+  return achado ? IMG_JOGO + achado[1] : null;
+}
+// Se a imagem não carregar, some e fica só o texto.
+const imgDrop = (src) => (src ? `<img class="drop-ico" src="${src}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer">` : '');
+document.addEventListener('error', (e) => { if (e.target && e.target.classList && e.target.classList.contains('drop-ico')) e.target.remove(); }, true);
 function iconeFiltro(icone) {
   const ico = criar('span', { className: `ico-filtro ico-${icone}` });
   const desenho = () => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_FILTRO[icone]}</svg>`;
