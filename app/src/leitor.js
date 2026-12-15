@@ -181,6 +181,20 @@ export function lerTelaDoJogo(nomesDosDrops) {
     const n = Number(String(slot.textContent || '').replace(/\D/g, '')) || 0;
     if (n > 0) drops[nome] = Math.max(drops[nome] || 0, n);
   }
+  // Modo Ultra (v1.542): lista em texto, "<li><span>Boss Tokens</span><b>×3</b></li>", com o nome em português do jogo.
+  const CAMPO_POR_NOME_ULTRA = {
+    'boss tokens': 'bossTokens', 'fragmento de chave': 'fragChave', 'fragmento de shiny stone': 'fragShiny',
+    'fragmento de bicicleta': 'fragBicicleta', 'osso do sacrifício': 'ossoSacrificio', 'fragmento de mega stone': 'fragMega',
+    'fragmento de mega stone shiny': 'fragMegaShiny', 'fragmento de z-move': 'tmPeca', 'tm disk aoe piece': 'tmPecaAoe',
+    'mystic ticket': 'ticketMistico', 'safari ticket': 'ticketSafari', 'fragmento de ovo shiny': 'fragOvoShiny',
+  };
+  for (const li of document.querySelectorAll('#ultra .ultra-drops li')) {
+    const rotulo = ((li.querySelector && li.querySelector('span')) || {}).textContent || '';
+    const nome = NOMES_POR_CAMPO[CAMPO_POR_NOME_ULTRA[rotulo.trim().toLowerCase()]];
+    if (!nome) continue;
+    const n = Number(String(((li.querySelector && li.querySelector('b')) || {}).textContent || '').replace(/\D/g, '')) || 0;
+    if (n > 0) drops[nome] = Math.max(drops[nome] || 0, n);
+  }
   // Formato antigo, em texto ("Boss Tokens ×2"): só se os ícones não trouxeram nada.
   for (const nome of Object.keys(drops).length ? [] : nomesDosDrops) {
     // "Boss Tokens ×2" ou "Fragmento de Bicicleta\n×1"
@@ -188,6 +202,16 @@ export function lerTelaDoJogo(nomesDosDrops) {
     const m = texto.match(re);
     if (m) drops[nome] = Number(m[1]);
   }
+
+  // Shinies da sessão: Ultra (<b data-u="shiniesVistos">) ou Economia (.eco-slot-shiny[data-campo] <b>).
+  const contarShiny = (campo) => {
+    const els = [$(`#ultra [data-u="${campo}"]`), $(`#eco-achados .eco-slot-shiny[data-campo="${campo}"] b`)];
+    const ns = els.filter(Boolean).map((el) => String(el.textContent || '').replace(/\D/g, '')).filter(Boolean).map(Number);
+    return ns.length ? Math.max(...ns) : null;
+  };
+  const vistos = contarShiny('shiniesVistos');
+  const capturados = contarShiny('shinies');
+  const shiny = vistos != null || capturados != null ? { vistos: vistos || 0, capturados: capturados || 0 } : null;
 
   // Estoque de poções e revives: chips do painel de automações do jogo (#auto-potion-opts / #auto-revive-opts).
   // Soma só os itens marcados para uso ("on"); o título traz o nome, ".q" a quantidade.
@@ -240,6 +264,7 @@ export function lerTelaDoJogo(nomesDosDrops) {
     abates: parValor('Abates'),
     capturas: parValor('Capturas'),
     drops,
+    shiny,
     estoque,
     lidoEm: new Date().toISOString(),
   };

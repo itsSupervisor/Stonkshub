@@ -124,6 +124,10 @@ button:disabled { opacity: .5; cursor: default; }
 .linha b { color: var(--ink); }
 .drops { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .drop { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+/* Drops e shinies logo abaixo do nome da conta. */
+.achados { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.achados .drop.shiny { border-color: #e7c24a; }
+.achados .drop.vazio { opacity: .6; }
 .aviso { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--warn); background: var(--surface-2); border-radius: 0 var(--radius-s) var(--radius-s) 0; font-size: 13px; }
 .aviso.ask { border-left-color: var(--accent-line); }
 .erro { color: var(--err); font-size: 13px; word-break: break-word; }

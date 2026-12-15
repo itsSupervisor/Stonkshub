@@ -171,6 +171,21 @@ test('leitor lê os drops em ícones (v1.542) e a hunt da Outland sem nível', (
   assert.deepEqual(l.hunt, { nome: 'Enraged Typhlosion', nivel: null, outland: 14 });
 });
 
+test('leitor lê drops e shinies do modo Ultra', () => {
+  const li = (nome, n) => ({ querySelector: (s) => (s === 'span' ? { textContent: nome } : s === 'b' ? { textContent: n } : null) });
+  const itens = [li('Boss Tokens', '×1.234'), li('Fragmento de Shiny Stone', '×3'), li('Coisa nova', '×9')];
+  const l = comPagina(paginaLogada(), () => {
+    const qsa = globalThis.document.querySelectorAll;
+    const qs = globalThis.document.querySelector;
+    globalThis.document.querySelectorAll = (sel) => (sel.includes('ultra-drops') ? itens : qsa(sel));
+    globalThis.document.querySelector = (sel) =>
+      sel === '#ultra [data-u="shiniesVistos"]' ? { textContent: '2' } : sel === '#ultra [data-u="shinies"]' ? { textContent: '1' } : qs(sel);
+    return lerTelaDoJogo([]);
+  });
+  assert.deepEqual(l.drops, { 'Boss Token': 1234, 'Fragmento de Shiny Stone': 3 });
+  assert.deepEqual(l.shiny, { vistos: 2, capturados: 1 });
+});
+
 test('leitor reconhece outra sessão e desconexão (fora do chat)', () => {
   assert.equal(comPagina([no({ texto: 'Conta aberta em outro lugar' }), botaoNo('Jogar aqui')], () => lerTelaDoJogo([])).estado, 'outra-sessao');
   assert.equal(comPagina([no({ texto: 'Sem conexão' }), botaoNo('Recarregar agora')], () => lerTelaDoJogo([])).estado, 'desconectado');

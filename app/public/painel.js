@@ -153,6 +153,10 @@ function cartao(c) {
   return `
     <section class="card conta" id="conta-${esc(c.id)}">
       <div class="topo"><span class="av xl">${inicial(c.nome)}</span><div class="nome"><b>${esc(c.nome)}</b>${nivelDe(c)}<br>${estadoHtml(c.estado)}</div></div>
+      <div class="achados">
+        <span class="drop shiny">✨ Shiny: <b>${fmt(l.shiny ? l.shiny.vistos : null)}</b> vistos · <b>${fmt(l.shiny ? l.shiny.capturados : null)}</b> capturados</span>
+        ${drops.length ? drops.map(([n, q]) => `<span class="drop">${esc(n)} ×${fmt(q)}</span>`).join('') : '<span class="drop vazio">Nenhum drop raro na sessão</span>'}
+      </div>
       ${DICAS[c.estado] ? `<div class="aviso ${ESPERA_VOCE.has(c.estado) ? 'ask' : ''}">${esc(DICAS[c.estado])}</div>` : ''}
       <div class="leituras">
         ${rd('XP por hora', porHora(l.xpTreinador))}
@@ -164,7 +168,6 @@ function cartao(c) {
       </div>
       <div class="linha">Hunt: <b>${esc(huntDe(c))}</b></div>
       ${l.votoLiberado || l.premioDoPasse ? `<div class="aviso">${[l.votoLiberado ? 'Voto no IdleHub liberado (o captcha é com você)' : '', l.premioDoPasse ? 'Prêmio do passe para resgatar' : ''].filter(Boolean).join(' · ')}</div>` : ''}
-      <div class="drops">${drops.length ? drops.map(([n, q]) => `<span class="drop">${esc(n)} ×${fmt(q)}</span>`).join('') : '<span class="linha" style="margin:0">Nenhum drop raro na sessão</span>'}</div>
       ${est ? `<h2>Estoque</h2>${barra('Poções', est.pocoes, est.pocoesMin ? est.pocoesMin * 5 : null, est.pocoesBaixo, (est.autoPocao === false ? 'Usar Poções desligado no jogo · ' : '') + (est.pocoesMin ? 'avisa abaixo de ' + fmt(est.pocoesMin) : 'aviso desligado'))}${barra('Revives', est.revives, est.revivesMin ? est.revivesMin * 5 : null, est.revivesBaixo, (est.autoRevive === false ? 'Usar Revive desligado no jogo · ' : '') + (est.revivesMin ? 'avisa abaixo de ' + fmt(est.revivesMin) : 'aviso desligado'))}` : ''}
       <details class="mais-info"><summary>Automação e detalhes</summary>${linhaAutomacao(c)}<div class="linha">Reinícios: <b>${fmt(c.reinicios)}</b> · lido às ${l.lidoEm ? new Date(l.lidoEm).toLocaleTimeString('pt-BR') : '—'}</div></details>
       ${c.ultimoErro ? `<div class="erro" style="margin-top:8px">${esc(c.ultimoErro)}</div>` : ''}
