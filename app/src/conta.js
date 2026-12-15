@@ -41,6 +41,13 @@ function comLimite(promessa, ms, mensagem) {
   ]).finally(() => clearTimeout(timer));
 }
 
+// Valor de referência dos drops em Gemas (mesmo do config.example.json), usado quando o config não traz preços.
+const PRECOS_PADRAO_GEMAS = {
+  'Boss Token': 8, 'Fragmento de Chave': 175, 'Fragmento de Bicicleta': 114, 'Fragmento de Shiny Stone': 80,
+  'Osso do Sacrifício': 6, 'Fragmento de Ovo Shiny': 599, 'Fragmento de MEGA Stone': 115,
+  'Fragmento de MEGA Shiny Stone': 780, 'Mystic Ticket': 25000, 'Safari Ticket': 600,
+};
+
 export class Conta {
   /**
    * @param def    { id, nome, jogo } do config
@@ -914,7 +921,7 @@ export class Conta {
     if (!wc || wc.isLoading()) return;
     this.ocupada = true;
     try {
-      const nomesDosDrops = Object.keys(this.config.precosEmGemas || {});
+      const nomesDosDrops = Object.keys({ ...PRECOS_PADRAO_GEMAS, ...(this.config.precosEmGemas || {}) });
       const leitura = await comLimite(
         wc.executeJavaScript(scriptLeitor(nomesDosDrops), true),
         ESPERA_LEITURA_MS,
@@ -1069,7 +1076,8 @@ export class Conta {
   }
 
   resumo() {
-    const precos = this.config.precosEmGemas || {};
+    // Preços do config.json; sem eles (config antigo), os de referência do config.example.json.
+    const precos = { ...PRECOS_PADRAO_GEMAS, ...(this.config.precosEmGemas || {}) };
     const drops = (this.ultimaLeitura && this.ultimaLeitura.drops) || {};
     const valorDrops = Object.entries(drops).reduce((soma, [nome, qtd]) => soma + (precos[nome] || 0) * qtd, 0);
     return {

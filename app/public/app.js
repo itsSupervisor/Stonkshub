@@ -113,6 +113,7 @@
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') return estadoPush('Permissão negada.');
     await inscrever();
+    precisaReativar = false;
     await estadoPush('Pronto. A partir de agora os avisos chegam aqui, mesmo com o app fechado.');
   }
 
@@ -130,13 +131,21 @@
   });
 
   // Ao abrir o painel com as notificações já ativas: confirma a inscrição no PC (ele pode ter sido reinstalado).
+  // Se a permissão já existe mas a inscrição sumiu (o iPhone apaga ao reinstalar o app na Tela de Início, por
+  // exemplo), refaz sozinho; se o navegador exigir um toque, a faixa "Reative as notificações" aparece.
   let conferida = false;
+  let precisaReativar = false;
   async function conferirInscricao() {
     if (conferida || !temPush || Notification.permission !== 'granted') return;
     conferida = true;
     try {
-      if (await inscricaoAtual()) await inscrever();
-    } catch {}
+      await inscrever();
+      precisaReativar = false;
+    } catch {
+      conferida = false;
+      precisaReativar = !(await inscricaoAtual().catch(() => null));
+    }
+    conferirFaixa();
   }
 
   // "Sair deste aparelho": o celular deixa de receber os avisos (tira a inscrição do PC e do navegador).
@@ -292,6 +301,8 @@
     // Notificações: só com o painel aberto (precisa do PC) e onde o aparelho consegue receber.
     if (noPainel && temPush && window.isSecureContext && Notification.permission === 'default' && !pausado('faixa-push') && !(await inscricaoAtual().catch(() => null)))
       return mostrarFaixa({ titulo: 'Ative as notificações', texto: 'Shiny novo, conta caída, torre e sniper chegam neste celular, mesmo com o app fechado. É só uma vez neste aparelho.', botao: 'Ativar', acao: ligarPush, chave: 'faixa-push' });
+    if (noPainel && temPush && window.isSecureContext && Notification.permission === 'granted' && precisaReativar)
+      return mostrarFaixa({ titulo: 'Reative as notificações', texto: 'Este celular deixou de estar inscrito e os avisos pararam de chegar. Um toque resolve.', botao: 'Reativar', acao: ligarPush, chave: 'faixa-push-reativar' });
     faixa.hidden = true;
   }
   document.addEventListener('stonks:tela', (ev) => {
