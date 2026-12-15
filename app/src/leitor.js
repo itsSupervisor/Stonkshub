@@ -113,11 +113,12 @@ export function lerTelaDoJogo(nomesDosDrops) {
   const textoHunt = ($('#eco-onde') && $('#eco-onde').textContent) || (texto.match(/[^\n]*·\s*n[íi]vel\s*[\d.]+/) || [])[0] || '';
   const partesHunt = textoHunt.split('·').map((s) => s.trim()).filter(Boolean);
   const parteNivel = partesHunt.find((p) => /^n[íi]vel\s*[\d.]+$/i.test(p));
-  if (partesHunt.length >= 2 && parteNivel) {
-    const parteOutland = partesHunt.find((p) => /^Outland\s+\d+$/i.test(p));
+  const parteOutland = partesHunt.find((p) => /^Outland\s+\d+$/i.test(p));
+  // Na Outland com o "móvel" ligado o jogo escreve só "Nome · Outland 14", sem o nível (v1.542).
+  if (partesHunt.length >= 2 && (parteNivel || parteOutland)) {
     hunt = {
       nome: partesHunt[0].slice(0, 40),
-      nivel: numero(parteNivel.replace(/[^\d.]/g, '')),
+      nivel: parteNivel ? numero(parteNivel.replace(/[^\d.]/g, '')) : null,
       outland: parteOutland ? Number(parteOutland.replace(/\D/g, '')) : null,
     };
   }
@@ -150,8 +151,33 @@ export function lerTelaDoJogo(nomesDosDrops) {
     ultimoAbate = { alvo: a[1].trim(), xpTreinador: numero(a[2]), xpPokemon: numero(a[3]), ouro: numero(a[4]) };
   }
 
+  // Drops da sessão. Desde a v1.542 o jogo mostra só ícone + número em #eco-achados:
+  // <button class="eco-slot" data-campo="bossTokens" data-chave="i70000"><span class="eco-slot-ico"></span><b>3</b></button>.
+  // O campo diz qual item é; o nome é o mesmo usado na tabela de preços.
+  const NOMES_POR_CAMPO = {
+    bossTokens: 'Boss Token',
+    fragChave: 'Fragmento de Chave',
+    fragShiny: 'Fragmento de Shiny Stone',
+    fragBicicleta: 'Fragmento de Bicicleta',
+    ossoSacrificio: 'Osso do Sacrifício',
+    fragMega: 'Fragmento de MEGA Stone',
+    fragMegaShiny: 'Fragmento de MEGA Shiny Stone',
+    tmPeca: 'Peça de TM',
+    tmPecaAoe: 'Peça de TM AoE',
+    ticketMistico: 'Mystic Ticket',
+    ticketSafari: 'Safari Ticket',
+    fragOvoShiny: 'Fragmento de Ovo Shiny',
+  };
   const drops = {};
-  for (const nome of nomesDosDrops) {
+  for (const slot of document.querySelectorAll('#eco-achados .eco-slot[data-campo]')) {
+    const campo = (slot.dataset && slot.dataset.campo) || '';
+    const nome = NOMES_POR_CAMPO[campo];
+    if (!nome) continue;
+    const n = Number(String(slot.textContent || '').replace(/\D/g, '')) || 0;
+    if (n > 0) drops[nome] = Math.max(drops[nome] || 0, n);
+  }
+  // Formato antigo, em texto ("Boss Tokens ×2"): só se os ícones não trouxeram nada.
+  for (const nome of Object.keys(drops).length ? [] : nomesDosDrops) {
     // "Boss Tokens ×2" ou "Fragmento de Bicicleta\n×1"
     const re = new RegExp(nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?\\s*\\n?\\s*[×x]\\s*(\\d+)', 'i');
     const m = texto.match(re);
@@ -190,7 +216,12 @@ export function lerTelaDoJogo(nomesDosDrops) {
   return {
     estado,
     cacando: /\bcaçando\b/i.test(texto),
-    sessao: (texto.match(/Sess[ãa]o\s+((?:\d+h\s*)?\d+\s*min)/i) || [])[1] || null,
+    sessao: (texto.match(/Sess[ãa]o\s+((?:\d+h\s*)?\d+\s*min)/i) || [])[1] || (() => {
+      // Relógio da sessão no placar (v1.542): "1:23:45" ou "12:34".
+      const m = (($('.eco-tempo') || {}).textContent || '').trim().match(/^(?:(\d+):)?(\d{1,2}):\d{2}$/);
+      if (!m) return null;
+      return m[1] && Number(m[1]) > 0 ? `${Number(m[1])}h ${Number(m[2])}min` : `${Number(m[2])}min`;
+    })(),
     treinador,
     hunt,
     evento,

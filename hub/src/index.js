@@ -270,6 +270,8 @@ async function rotas(req, env, url) {
       const { ttl, urgencia, topico } = opcoesEnvio(b);
       let enviados = 0;
       const mortos = [];
+      const falhas = []; // volta para o PC: sem isso, "o celular não recebe" não tem como ser explicado
+
       for (const it of itens) {
         if (!it || typeof it.endpoint !== 'string' || typeof it.corpo !== 'string' || it.corpo.length > 6000) continue;
         const dono = await env.DB.prepare('SELECT 1 AS ok FROM push WHERE endpoint = ? AND usuario = ?').bind(it.endpoint, pc.usuario).first();
@@ -296,10 +298,14 @@ async function rotas(req, env, url) {
         }).catch(() => null);
         if (r && (r.status === 404 || r.status === 410)) mortos.push(it.endpoint);
         else if (r && r.ok) enviados++;
-        else console.log('push', destino.hostname, r ? r.status : 'sem resposta');
+        else {
+          const motivo = r ? String(await r.text().catch(() => '')).slice(0, 80) : '';
+          falhas.push({ servico: destino.hostname.split('.').slice(-2, -1)[0] || destino.hostname, status: r ? r.status : 0, motivo });
+          console.log('push', destino.hostname, r ? r.status : 'sem resposta', motivo);
+        }
       }
       if (mortos.length) await env.DB.batch(mortos.map((e) => env.DB.prepare('DELETE FROM push WHERE endpoint = ? AND usuario = ?').bind(e, pc.usuario)));
-      return json({ enviados, mortos: mortos.length });
+      return json({ enviados, mortos: mortos.length, falhas });
     }
     return erro('não encontrado', 404);
   }

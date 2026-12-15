@@ -202,7 +202,7 @@ function leiturasDe(c, onde) {
     rd('Revives', fmt(revives), e.revivesBaixo ? el('span', { class: 'stt' }, [marca('warn'), 'baixo']) : null),
   ];
   if (l.hunt && (onde === 'faixa' || onde === 'lado')) {
-    const h = el('div', { class: onde === 'faixa' ? 'rd' : 'rd larga' }, [el('small', { textContent: 'Hunt' }), el('span', { textContent: `${l.hunt.nome} · nível ${fmt(l.hunt.nivel)}` })]);
+    const h = el('div', { class: onde === 'faixa' ? 'rd' : 'rd larga' }, [el('small', { textContent: 'Hunt' }), el('span', { textContent: `${l.hunt.nome} · ${l.hunt.nivel != null ? `nível ${fmt(l.hunt.nivel)}` : `Outland ${l.hunt.outland}`}` })]);
     itens.push(h);
   }
   return onde === 'baixo' ? itens.slice(0, 6) : itens;

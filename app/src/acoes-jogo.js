@@ -483,7 +483,7 @@ export function scriptModoDoJogo(alvo) {
 // Lido do cliente do jogo 1.540 em 12/2026: o estado vem de eu.automation.prey (o mesmo que a janela desenha), e as
 // regras de shared/prey.mjs (custo da roletada, cartelas liberadas). A conta de quanto cada opção rende é a da /hunt
 // (engine.analisarPrey), feita só para as cartelas que ainda pedem decisão (`analisar`).
-export async function lerPrey(analisar) {
+export async function lerPrey(analisar, ordem = 'xp') {
   const P = window.__pokeidleHunt;
   if (!P || !P.calculo || !P.engine || !P.carregarJogo) return { ok: false, motivo: 'a extensão /hunt não está carregada' };
   if (!P.calculo.pronto()) return { ok: false, motivo: 'a /hunt ainda não leu o pokémon em campo' };
@@ -514,7 +514,7 @@ export async function lerPrey(analisar) {
       };
       if (analisar && !item.bloqueada && item.bonus && item.lista.length) {
         try {
-          const op = { ...P.calculo.opcoes(), ordem: 'xp', soLiberadas: false, comPocao: true, prey: efeitos.filter((e) => e.cartela !== i), bestiario };
+          const op = { ...P.calculo.opcoes(), ordem: ordem === 'shiny' ? 'shiny' : 'xp', soLiberadas: false, comPocao: true, prey: efeitos.filter((e) => e.cartela !== i), bestiario };
           const r = P.engine.analisarPrey(pk, ctx, op, { i, lista: item.lista, bonus: item.bonus, est: item.est });
           if (r) item.analise = { opcoes: r.opcoes.map((o) => ({ pokeId: o.pokeId, nome: o.nome, liberada: !!o.liberada, valor: Math.round(o.valor || 0), ganhoNaHunt: o.ganhoNaHunt, passa: !!o.passa, hunt: o.hunt ? o.hunt.nome : null })) };
         } catch (erro) {
@@ -529,7 +529,7 @@ export async function lerPrey(analisar) {
   }
 }
 
-export const scriptLerPrey = (analisar) => `(${lerPrey.toString()})(${JSON.stringify(!!analisar)})`;
+export const scriptLerPrey = (analisar, objetivo = 'xp') => `(${lerPrey.toString()})(${JSON.stringify(!!analisar)}, ${JSON.stringify(objetivo === 'shiny' ? 'shiny' : 'xp')})`;
 
 // Faz um passo do Prey pela janela do próprio jogo, com os cliques de um jogador: abre a Mochila → Prey, clica e
 // confirma. `acao`: { tipo: 'gratis' | 'escolher' | 'roletar', cartela, pk?, cat?, custo? }. Na roletada paga confere

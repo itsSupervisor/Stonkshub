@@ -154,6 +154,23 @@ test('leitor lê o Modo Ultra Economia e os drops', () => {
   assert.deepEqual(l.drops, { 'Boss Token': 2, 'Fragmento de Bicicleta': 1 });
 });
 
+test('leitor lê os drops em ícones (v1.542) e a hunt da Outland sem nível', () => {
+  const slot = (campo, n) => Object.assign(no({ tag: 'button', classes: ['eco-slot'], texto: n }), { dataset: { campo } });
+  const slots = [slot('bossTokens', '3'), slot('fragChave', ''), slot('fragBicicleta', '1'), slot('xyz', '9')];
+  const pagina = paginaLogada();
+  pagina[3].children[1] = no({ id: 'eco-onde', tag: 'button', texto: 'Enraged Typhlosion · Outland 14' });
+  pagina.push(no({ id: 'eco-achados', filhos: slots }));
+  const anterior = globalThis.document;
+  const l = comPagina(pagina, () => {
+    const qsa = globalThis.document.querySelectorAll;
+    globalThis.document.querySelectorAll = (sel) => (sel.includes('eco-slot') ? slots : qsa(sel));
+    return lerTelaDoJogo(['Boss Token']);
+  });
+  assert.equal(globalThis.document, anterior);
+  assert.deepEqual(l.drops, { 'Boss Token': 3, 'Fragmento de Bicicleta': 1 });
+  assert.deepEqual(l.hunt, { nome: 'Enraged Typhlosion', nivel: null, outland: 14 });
+});
+
 test('leitor reconhece outra sessão e desconexão (fora do chat)', () => {
   assert.equal(comPagina([no({ texto: 'Conta aberta em outro lugar' }), botaoNo('Jogar aqui')], () => lerTelaDoJogo([])).estado, 'outra-sessao');
   assert.equal(comPagina([no({ texto: 'Sem conexão' }), botaoNo('Recarregar agora')], () => lerTelaDoJogo([])).estado, 'desconectado');

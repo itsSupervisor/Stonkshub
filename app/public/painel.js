@@ -90,7 +90,7 @@ const nivelDe = (c) => {
 };
 const huntDe = (c) => {
   const l = c.leitura || {};
-  return l.hunt ? `${l.hunt.nome} · nível ${fmt(l.hunt.nivel)}` : l.cacando ? 'caçando' : '—';
+  return l.hunt ? `${l.hunt.nome} · ${l.hunt.nivel != null ? `nível ${fmt(l.hunt.nivel)}` : `Outland ${l.hunt.outland}`}` : l.cacando ? 'caçando' : '—';
 };
 
 // ---------- Início ----------
@@ -260,8 +260,14 @@ const ICONES_FILTRO = {
 const OUTLANDS_NIVEL = [0, 0, 0, 1000, 1250, 1500, 1800, 2000, 2250, 2500, 3000, 3250, 3500, 4000, 5000, 6000, 7000, 8000, 10000, 11000,
   12000, 14000, 15000, 17000, 19000, 21000, 24000, 28000, 32000, 36000, 38000, 40000, 41000, 43000, 45000, 48000, 52000, 58000, 60000, 65000];
 // Drops que a venda conhece (os mesmos de src/venda.js).
-const ITENS_VENDA = [[70000, 'Boss Token'], [70011, 'Fragmento de Chave'], [70013, 'Fragmento de Bicicleta'], [70012, 'Fragmento de Shiny Stone']];
-function legenda(texto, icone) {
+// Imagens do próprio jogo, carregadas do pokeidle.io (não copiadas para cá).
+const ITENS_VENDA = [
+  [70000, 'Boss Token', 'https://pokeidle.io/img/itens/boss-token.png'],
+  [70011, 'Fragmento de Chave', 'https://pokeidle.io/img/itens/fragmento-chave.png'],
+  [70013, 'Fragmento de Bicicleta', 'https://pokeidle.io/img/itens/fragmento-bicicleta.png'],
+  [70012, 'Fragmento de Shiny Stone', 'https://pokeidle.io/img/itens/fragmento-shiny-stone.png'],
+];
+function iconeFiltro(icone) {
   const ico = criar('span', { className: `ico-filtro ico-${icone}` });
   const desenho = () => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_FILTRO[icone]}</svg>`;
   if (IMAGENS_FILTRO[icone]) {
@@ -272,193 +278,270 @@ function legenda(texto, icone) {
   } else {
     ico.innerHTML = desenho();
   }
-  return criar('legend', {}, [ico, criar('span', { textContent: texto })]);
+  return ico;
 }
+
+// Uma seção que abre e fecha: ícone, título e um resumo curto do estado ("ligado", "desligado").
+function secao(titulo, icone, estado, filhos) {
+  const st = criar('span', { className: 'secao-estado' });
+  const atualizarEstado = () => { st.textContent = typeof estado === 'function' ? estado() : estado || ''; };
+  atualizarEstado();
+  const d = criar('details', { className: 'secao' }, [
+    criar('summary', {}, [iconeFiltro(icone), criar('span', { className: 'secao-titulo', textContent: titulo }), st]),
+    criar('div', { className: 'secao-corpo' }, filhos),
+  ]);
+  d.atualizarEstado = atualizarEstado;
+  return d;
+}
+
+// Botões de escolha única (rádios com cara de botão). Devolve o grupo e uma função que lê o valor.
+function segmentos(nome, atual, opcoes) {
+  const radios = opcoes.map(([v]) => criar('input', { type: 'radio', name: nome, value: v, checked: atual === v }));
+  const grupo = criar('div', { className: 'segmentos', role: 'radiogroup' }, opcoes.map(([, t], i) => criar('label', {}, [radios[i], criar('span', { textContent: t })])));
+  return { grupo, radios, valor: () => (radios.find((x) => x.checked) || radios[0]).value };
+}
+
+const PLANOS = [
+  ['uparAte', 'Upar até um nível, depois farmar Outland', 'Sobe de nível na hunt de mais XP. No nível escolhido, vai na hora para a Outland e fica lá.'],
+  ['farm', 'Farmar Outland', 'Fica na Outland o tempo todo, sem ligar para bônus.'],
+  ['upar', 'Só upar', 'Sempre na hunt de mais XP por hora.'],
+  ['auto', 'Automático por bônus e horas', 'Decide sozinho: upa com bônus de XP, caça shiny com bônus de shiny e segue as horas por dia.'],
+];
 
 function formularioAutomacao(c) {
   const r = (c.automacao && c.automacao.regras) || {};
+  const uid = String(c.id).replace(/[^a-z0-9_-]/gi, '');
   const ativa = criar('input', { type: 'checkbox', checked: r.ativa });
-  const modo = escolha(r.modo, [['avisar', 'Só avisar'], ['trocar', 'Trocar a hunt sozinho']]);
-  const uparXpDo = escolha(r.uparXpDo, [['treinador', 'XP do treinador'], ['pokemon', 'XP do pokémon em campo']]);
+  const modoSeg = segmentos(`modo-${uid}`, r.modo === 'trocar' ? 'trocar' : 'avisar', [['trocar', 'Trocar sozinho'], ['avisar', 'Só me avisar']]);
 
-  const bonusEvento = numeroInput(r.bonusEventoMinimo, { min: 0, step: 10 });
-  const bonusTotal = numeroInput(r.bonusTotalMinimo, { min: 0, step: 10 });
-  const minutos = numeroInput(r.minutosMinimosDeEvento, { min: 0 });
+  // ----- a escolha principal: o plano -----
+  const planoAtual = r.plano || (r.farmSempre ? 'farm' : 'auto');
+  const nivelAte = numeroInput(r.pararDeUparNoNivel ?? '', { min: 1, placeholder: 'ex.: 4000', ariaLabel: 'Até o nível' });
+  const radiosPlano = PLANOS.map(([v]) => criar('input', { type: 'radio', name: `plano-${uid}`, value: v, checked: planoAtual === v }));
+  const cartoesPlano = PLANOS.map(([v, titulo, desc], i) => {
+    const filhos = [criar('label', { className: 'plano-rotulo' }, [radiosPlano[i], criar('span', {}, [criar('b', { textContent: titulo }), criar('small', { textContent: desc })])])];
+    if (v === 'uparAte') filhos.push(criar('label', { className: 'plano-extra' }, ['Até o nível', nivelAte]));
+    return criar('div', { className: 'plano' }, filhos);
+  });
+  nivelAte.addEventListener('focus', () => { radiosPlano[0].checked = true; sincronizar(); });
+  const plano = () => (radiosPlano.find((x) => x.checked) || radiosPlano[3]).value;
 
-  const hUpar = numeroInput(r.horasUpar, { min: 0, max: 24, step: 0.5 });
-  const hFarm = numeroInput(r.horasFarm, { min: 0, max: 24, step: 0.5 });
-  const hOuro = numeroInput(r.horasOuro, { min: 0, max: 24, step: 0.5 });
-  const hShiny = numeroInput(r.horasShiny, { min: 0, max: 24, step: 0.5 });
-  const shinyMin = numeroInput(r.shinyComBonusMinimo, { min: 0, step: 5 });
-  const shinyMinutos = numeroInput(r.minutosMinimosDeBonusShiny, { min: 0 });
-  const prioridade = escolha(r.prioridadeBonus, [['shiny', 'Caçar shiny'], ['upar', 'Upar']]);
-  const padrao = escolha(r.padrao, [['farm', 'Farmar (Outland)'], ['ouro', 'Fazer ouro'], ['shiny', 'Caçar shiny'], ['upar', 'Upar']]);
-  const alemDaCota = escolha(r.bonusAlemDaCota, [
-    ['bonus', 'O bônus tem prioridade: upa mesmo com a cota cumprida'],
-    ['cota', 'A cota tem prioridade: depois de cumprida, não upa mais hoje'],
-  ]);
-  const estrategia = escolha(r.estrategiaUpar, [
-    ['guardar', 'Guardar para o bônus (upa no fim do dia o que faltar)'],
-    ['primeiro', 'Upar primeiro, logo que o dia vira'],
-    ['intercalar', 'Intercalar ao longo do dia'],
-  ]);
-
-  const pararNivel = numeroInput(r.pararDeUparNoNivel, { min: 1, placeholder: 'sem limite' });
-  const intervalo = numeroInput(r.intervaloMinimoMinutos, { min: 2 });
-  const uparAtrasados = criar('input', { type: 'checkbox', checked: r.uparNoAtrasados !== false });
-  const intervaloAtrasados = numeroInput(r.intervaloAtrasadosMinutos ?? 3, { min: 2, max: 60 });
-  const at = c.automacao && c.automacao.bonus && c.automacao.bonus.atrasados;
-  const estadoAtrasados = at && at.ativo
-    ? `Ligado nesta conta: XP ×${at.mult} até o nv ${Number(at.alvo).toLocaleString('pt-BR')} (agora no nv ${Number(at.nivel).toLocaleString('pt-BR')}).`
-    : at && at.alvo ? `Terminou: a conta já passou do nv ${Number(at.alvo).toLocaleString('pt-BR')}.` : 'Não está ligado nesta conta agora.';
-  const preyLigado = criar('input', { type: 'checkbox', checked: r.preyLigado === true });
-  const preyPagas = criar('input', { type: 'checkbox', checked: r.preyPagas === true });
-  const preyTeto = numeroInput(r.preyTetoDia ? r.preyTetoDia / 1e6 : '', { min: 0, step: 'any', placeholder: '0 = não paga' });
-  const preyMeta = escolha(String(r.preyMetaEstrelas || 4), [['1', '1 estrela'], ['2', '2 estrelas'], ['3', '3 estrelas'], ['4', '4 estrelas'], ['5', '5 estrelas']]);
-  const pr = c.automacao && c.automacao.prey;
-  const fmtCoins = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : Number(v || 0).toLocaleString('pt-BR'));
-  const estrelasTxt = (n) => (n ? '★'.repeat(n) : '');
-  const estadoPrey = !pr ? 'Ainda não leu o Prey desta conta.'
-    : `Agora: ${pr.motivo}.${(pr.cartelas || []).map((x, i) => (x.bonus ? ` Cartela ${i + 1}: ${x.nome || (x.pk != null ? 'escolhida' : 'sem escolha')}, ${({ dano: 'Dano', defesa: 'Defensivo', captura: 'Capture Boost', spawn: 'Spawn' })[x.bonus] || x.bonus} ${estrelasTxt(x.est)}.` : '')).join('')} Gasto hoje: ${fmtCoins(pr.gastoHoje || 0)} Coins em ${pr.roletadasHoje || 0} roletada(s).`;
-  const farmSempre = criar('input', { type: 'checkbox', checked: r.farmSempre === true });
   const nivelConta = c.leitura && c.leitura.treinador && c.leitura.treinador.nivel;
   const outlandFixa = escolha(String(r.outlandFixa || 0), [
     ['0', 'A mais alta que o nível abre'],
     ...OUTLANDS_NIVEL.map((min, i) => [String(i + 1), `Outland ${i + 1}${min ? ` (nv ${min.toLocaleString('pt-BR')}+)` : ''}${nivelConta != null && nivelConta < min ? ' · ainda fechada' : ''}`]),
   ]);
+  const campoOutland = campo('Qual Outland', outlandFixa, 'Se o nível ainda não abre a escolhida, vai na mais alta liberada.');
 
+  // ----- Automático: bônus e horas -----
+  const uparXpDo = escolha(r.uparXpDo, [['treinador', 'XP do treinador'], ['pokemon', 'XP do pokémon em campo']]);
+  const usarEvento = criar('input', { type: 'checkbox', checked: (r.bonusEventoMinimo ?? 100) > 0 });
+  const bonusEvento = numeroInput((r.bonusEventoMinimo ?? 100) || 100, { min: 0, step: 1, className: 'curto', ariaLabel: 'Evento de XP mínimo (%)' });
+  const bonusTotal = numeroInput(r.bonusTotalMinimo, { min: 0, step: 10, placeholder: '0 = não usa' });
+  const minutos = numeroInput(r.minutosMinimosDeEvento, { min: 0 });
+  const hUpar = numeroInput(r.horasUpar, { min: 0, max: 24, step: 0.5, placeholder: '0' });
+  const hFarm = numeroInput(r.horasFarm, { min: 0, max: 24, step: 0.5, placeholder: '0' });
+  const hOuro = numeroInput(r.horasOuro, { min: 0, max: 24, step: 0.5, placeholder: '0' });
+  const hShiny = numeroInput(r.horasShiny, { min: 0, max: 24, step: 0.5, placeholder: '0' });
+  const usarShiny = criar('input', { type: 'checkbox', checked: (r.shinyComBonusMinimo ?? 15) > 0 });
+  const shinyMin = numeroInput((r.shinyComBonusMinimo ?? 15) || 15, { min: 0, step: 1, className: 'curto', ariaLabel: 'Bônus de shiny mínimo (%)' });
+  const shinyMinutos = numeroInput(r.minutosMinimosDeBonusShiny, { min: 0 });
+  const prioridadeSeg = segmentos(`prio-${uid}`, r.prioridadeBonus === 'upar' ? 'upar' : 'shiny', [['shiny', 'Caçar shiny'], ['upar', 'Upar']]);
+  const padrao = escolha(r.padrao, [['farm', 'Farmar Outland'], ['ouro', 'Fazer ouro'], ['shiny', 'Caçar shiny'], ['upar', 'Upar']]);
+  const alemDaCota = escolha(r.bonusAlemDaCota, [['bonus', 'Upa mesmo assim'], ['cota', 'Não upa mais hoje']]);
+  const estrategia = escolha(r.estrategiaUpar, [
+    ['guardar', 'Esperar bônus (o que faltar, no fim do dia)'],
+    ['primeiro', 'Upar logo que o dia vira'],
+    ['intercalar', 'Espalhar ao longo do dia'],
+  ]);
+  const pararNivel = numeroInput(r.pararDeUparNoNivel, { min: 1, placeholder: 'sem limite' });
+  const intervalo = numeroInput(r.intervaloMinimoMinutos, { min: 2 });
+
+  // ----- Boost dos Atrasados -----
+  const uparAtrasados = criar('input', { type: 'checkbox', checked: r.uparNoAtrasados !== false });
+  const intervaloAtrasados = numeroInput(r.intervaloAtrasadosMinutos ?? 3, { min: 2, max: 60 });
+  const at = c.automacao && c.automacao.bonus && c.automacao.bonus.atrasados;
+  const estadoAtrasados = at && at.ativo
+    ? `Ativo nesta conta: XP ×${at.mult} até o nv ${Number(at.alvo).toLocaleString('pt-BR')}.`
+    : at && at.alvo ? `Terminou: a conta já passou do nv ${Number(at.alvo).toLocaleString('pt-BR')}.` : 'Não está ativo nesta conta agora.';
+
+  // ----- Prey -----
+  const preyLigado = criar('input', { type: 'checkbox', checked: r.preyLigado === true });
+  const preyPagas = criar('input', { type: 'checkbox', checked: r.preyPagas === true });
+  const preyTeto = numeroInput(r.preyTetoDia ? r.preyTetoDia / 1e6 : '', { min: 0, step: 'any', placeholder: 'ex.: 15', className: 'curto', ariaLabel: 'Teto por dia em milhões de Coins' });
+  const metaSeg = segmentos(`meta-${uid}`, String(r.preyMetaEstrelas || 4), [1, 2, 3, 4, 5].map((n) => [String(n), '★'.repeat(n)]));
+  metaSeg.grupo.classList.add('estrelas');
+  const objetivoPreySeg = segmentos(`objprey-${uid}`, r.preyObjetivo === 'shiny' ? 'shiny' : 'xp', [['xp', 'Upar'], ['shiny', 'Caçar shiny']]);
+  const dicaObjetivo = criar('p', { className: 'nota' });
+  const atualizarDicaObjetivo = () => { dicaObjetivo.textContent = objetivoPreySeg.valor() === 'shiny'
+    ? 'Escolhe o pokémon que mais dá shiny por hora. O bônus de Spawn ajuda muito, e a 1ª evolução de nível baixo (nv 20) é mais fácil de capturar.'
+    : 'Escolhe o pokémon que mais dá XP por hora com o bônus que saiu.'; };
+  objetivoPreySeg.grupo.addEventListener('change', atualizarDicaObjetivo);
+  atualizarDicaObjetivo();
+  const pr = c.automacao && c.automacao.prey;
+  const fmtCoins = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : Number(v || 0).toLocaleString('pt-BR'));
+  const estadoPrey = !pr ? 'Ainda não leu o Prey desta conta.'
+    : `Hoje: ${pr.motivo}. Gastou ${fmtCoins(pr.gastoHoje || 0)} Coins em ${pr.roletadasHoje || 0} roletada(s).`;
+
+  // ----- Venda -----
   const vendaLigada = criar('input', { type: 'checkbox', checked: r.vendaLigada === true });
   const vendaDesconto = numeroInput(r.vendaDesconto ?? 1, { min: 0, step: 1 });
   const vendaMax = numeroInput(r.vendaMaxAnuncios ?? 3, { min: 1, max: 15 });
   const vendaACada = numeroInput(r.vendaACadaMinutos ?? 10, { min: 5 });
   const vi = r.vendaItens || {};
-  const camposVenda = ITENS_VENDA.map(([id, nome]) => {
+  const camposVenda = ITENS_VENDA.map(([id, nome, imagem]) => {
     const v = vi[id] || {};
     return {
       id,
-      ativo: criar('input', { type: 'checkbox', checked: v.ativo === true }),
+      ativo: criar('input', { type: 'checkbox', checked: v.ativo === true, ariaLabel: `Vender ${nome}` }),
       guardar: numeroInput(v.guardar ?? 0, { min: 0 }),
       minimo: numeroInput(v.minimo || '', { min: 1, placeholder: 'obrigatório' }),
       lote: numeroInput(v.lote ?? 0, { min: 0 }),
       nome,
+      imagem,
     };
   });
   const vd = c.automacao && c.automacao.venda;
   const estadoVenda = !vd ? 'Ainda não olhou o Mercado nesta conta.'
-    : `Agora: ${vd.motivo}.${vd.anunciosAbertos != null ? ` Anúncios abertos: ${vd.anunciosAbertos}.` : ''}${vd.ultimaVenda ? ` Último anúncio: ${vd.ultimaVenda.qtd}× ${vd.ultimaVenda.nome} a ${vd.ultimaVenda.preco} Gemas.` : ''}`;
+    : `Agora: ${vd.motivo}.${vd.anunciosAbertos != null ? ` Anúncios abertos: ${vd.anunciosAbertos}.` : ''}${vd.ultimaVenda ? ` Último: ${vd.ultimaVenda.qtd}× ${vd.ultimaVenda.nome} a ${vd.ultimaVenda.preco} Gemas.` : ''}`;
 
-  const status = criar('span', { className: 'status' });
-  const salvar = criar('button', { type: 'submit', className: 'principal', textContent: 'Salvar filtros' });
+  const liga = (input) => (input.checked ? 'ligado' : 'desligado');
+  // "[interruptor] texto [número] fim": uma frase que se lê de uma vez
+  const frase = (chk, antes, num, depois) => criar('label', { className: 'frase' }, [chk, criar('span', { textContent: antes }), num, criar('span', { textContent: depois })]);
+  const subtitulo = (t) => criar('p', { className: 'subtitulo', textContent: t });
+  const mais = (filhos) => criar('details', { className: 'mais-opcoes' }, [criar('summary', { textContent: 'Mais opções' }), criar('div', { className: 'secao-corpo' }, filhos)]);
+  const mostrarSe = (chk, el) => { const f = () => { el.hidden = !chk.checked; }; chk.addEventListener('change', f); f(); return el; };
+
+  const secAuto = secao('Bônus e horas', 'upar', 'só no Automático', [
+    subtitulo('Quando tiver bônus'),
+    frase(usarEvento, 'Ir upar com evento de XP de', bonusEvento, '% ou mais'),
+    frase(usarShiny, 'Ir caçar shiny com bônus de shiny de', shinyMin, '% ou mais'),
+    criar('p', { className: 'nota', textContent: 'Twitch e Kick dão +15% de shiny cada. O Shiny Boost da loja dá +100%.' }),
+    criar('div', { className: 'campo-seg' }, [criar('span', { textContent: 'Se os dois bônus vierem juntos' }), prioridadeSeg.grupo]),
+    subtitulo('Horas por dia (o dia vira às 18:00)'),
+    criar('div', { className: 'quatro' }, [campo('Upar', hUpar), campo('Farmar', hFarm), campo('Ouro', hOuro), campo('Shiny', hShiny)]),
+    campo('No resto do tempo', padrao),
+    mais([
+      criar('div', { className: 'duas' }, [
+        campo('Bônus total de XP a partir de (%)', bonusTotal, 'VIP + Guild + evento + boosts'),
+        campo('Não ir upar se o evento acaba em menos de (min)', minutos),
+        campo('Não ir caçar se o bônus de shiny acaba em menos de (min)', shinyMinutos),
+        campo('Com bônus e as horas de upar já feitas', alemDaCota),
+        campo('Sem bônus, as horas de upar', estrategia),
+        campo('Parar de upar no nível', pararNivel, 'vazio = sem limite'),
+      ]),
+    ]),
+  ]);
+  const secAtrasados = secao('Boost dos Atrasados', 'atrasados', () => liga(uparAtrasados), [
+    criar('label', { className: 'check' }, [uparAtrasados, 'Upar enquanto o boost da loja durar']),
+    criar('p', { className: 'nota', textContent: `A conta troca para a hunt de mais XP com mais frequência. ${estadoAtrasados}` }),
+    campo('Uma troca a cada (min)', intervaloAtrasados, 'mínimo 2'),
+  ]);
+  const blocoPagas = criar('div', { className: 'recuo' }, [
+    frase(criar('span'), 'No máximo', preyTeto, 'milhões de Coins por dia'),
+    criar('p', { className: 'nota', textContent: 'A 1ª roletada paga custa 1 mi e o preço dobra a cada vez. A cartela 2 nunca é comprada.' }),
+  ]);
+  const secPrey = secao('Prey', 'prey', () => liga(preyLigado), [
+    criar('label', { className: 'check' }, [preyLigado, 'Roletar o Prey grátis todo dia']),
+    criar('p', { className: 'nota', textContent: 'Às 18:00, em cada cartela liberada, roleta e escolhe o melhor pokémon.' }),
+    criar('div', { className: 'campo-seg' }, [criar('span', { textContent: 'Usar o Prey para' }), objetivoPreySeg.grupo]),
+    dicaObjetivo,
+    criar('div', { className: 'campo-seg' }, [criar('span', { textContent: 'Roletar até sair' }), metaSeg.grupo]),
+    criar('label', { className: 'check' }, [preyPagas, 'Também gastar Coins em roletadas']),
+    mostrarSe(preyPagas, blocoPagas),
+    criar('p', { className: 'nota estado', textContent: estadoPrey }),
+  ]);
+  const linhasVenda = camposVenda.map((f) => {
+    const img = criar('img', { src: f.imagem, alt: '', width: 32, height: 32, loading: 'lazy', referrerPolicy: 'no-referrer' });
+    img.addEventListener('error', () => img.remove(), { once: true });
+    const detalhes = criar('div', { className: 'tres' }, [campo('Guardar', f.guardar), campo('Mínimo (Gemas cada)', f.minimo), campo('Lote (0 = tudo)', f.lote)]);
+    return criar('div', { className: 'item-venda' }, [
+      criar('label', { className: 'item-topo' }, [criar('span', { className: 'item-img' }, [img]), criar('b', { textContent: f.nome }), f.ativo]),
+      mostrarSe(f.ativo, detalhes),
+    ]);
+  });
+  const secVenda = secao('Vender drops', 'venda', () => liga(vendaLigada), [
+    criar('label', { className: 'check' }, [vendaLigada, 'Vender drops sozinho no Mercado']),
+    criar('p', { className: 'nota', textContent: 'Anuncia o que passar do "guardar", 1 Gema abaixo do mais barato e nunca abaixo do seu mínimo. Precisa da Rotom Sniper. O jogo cobra 15% de taxa.' }),
+    ...linhasVenda,
+    mais([criar('div', { className: 'tres' }, [
+      campo('Desconto (Gemas)', vendaDesconto),
+      campo('Anúncios no máximo', vendaMax, '5 sem VIP, 15 com VIP'),
+      campo('Olhar o Mercado a cada (min)', vendaACada),
+    ])]),
+    criar('p', { className: 'nota estado', textContent: estadoVenda }),
+  ]);
+  const secAvancado = secao('Avançado', 'limites', '', [
+    criar('div', { className: 'duas' }, [
+      campo('Hunt de upar pelo', uparXpDo),
+      campo('No máximo uma troca a cada (min)', intervalo, 'mínimo 2'),
+    ]),
+  ]);
+  for (const [s, el] of [[secAtrasados, uparAtrasados], [secPrey, preyLigado], [secVenda, vendaLigada]]) el.addEventListener('change', s.atualizarEstado);
+
+  function sincronizar() {
+    const p = plano();
+    campoOutland.hidden = p === 'upar';
+    secAuto.hidden = p !== 'auto';
+    for (const x of cartoesPlano) x.classList.toggle('on', x.querySelector('input[type=radio]').checked);
+  }
+  for (const x of radiosPlano) x.addEventListener('change', sincronizar);
+
+  const decisao = c.automacao && c.automacao.decisao;
+  const agora = criar('p', { className: 'agora' });
+  if (!r.ativa) agora.textContent = 'Desligada: a conta não troca de hunt sozinha.';
+  else if (decisao && decisao.alvo) agora.innerHTML = `Agora: <b>${esc(NOME_OBJ[decisao.alvo])}</b>${decisao.hunt ? ' em <b>' + esc(nomeHunt(decisao.hunt)) + '</b>' : ''}`;
+  else agora.textContent = `Agora: ${(decisao && decisao.motivo) || 'esperando a próxima leitura'}`;
+
+  const status = criar('span', { className: 'status', role: 'status' });
+  const salvar = criar('button', { type: 'submit', className: 'principal', textContent: 'Salvar' });
 
   const form = criar('form', { className: 'form-auto' }, [
     criar('div', { className: 'topo' }, [criar('h2', { textContent: c.nome }), criar('label', { className: 'check' }, [ativa, 'Ligada'])]),
-    criar('p', { className: 'nota', textContent: 'A hunt é escolhida sozinha pela extensão /hunt: upar = mais XP/h, farm = a Outland escolhida abaixo (ou a mais alta que o nível abre), ouro = mais ouro/h, shiny = mais shiny/h (fora da Outland).' }),
-    criar('div', { className: 'duas' }, [campo('Quando decidir', modo), campo('Upar olhando o', uparXpDo)]),
-    criar('fieldset', {}, [
-      legenda('Farmar Outland', 'farm'),
-      criar('p', { className: 'nota', textContent: 'Ligado, a conta vai para a Outland e fica lá: ganha de bônus de XP, cotas e do Boost dos Atrasados. Desligado, ela farma quando os outros filtros mandam (cota "Farmar" ou "Com as cotas cumpridas").' }),
-      criar('div', { className: 'duas' }, [
-        criar('label', { className: 'check' }, [farmSempre, 'Farmar Outland o tempo todo']),
-        campo('Qual Outland', outlandFixa, 'Se o nível ainda não abre a escolhida, vai na mais alta liberada.'),
-      ]),
-    ]),
-    criar('fieldset', {}, [
-      legenda('Upar quando tiver bônus', 'upar'),
-      criar('div', { className: 'duas' }, [
-        campo('Evento de XP a partir de (%)', bonusEvento, 'ex.: 100 = "EVENTO! +100% XP". 0 desliga.'),
-        campo('Bônus total de XP a partir de (%)', bonusTotal, 'VIP + Guild + evento + boosts, como a /hunt soma. 0 desliga.'),
-        campo('Não ir upar se o evento acaba em menos de (min)', minutos),
-        campo('Com bônus e a cota de upar cumprida', alemDaCota),
-      ]),
-    ]),
-    criar('fieldset', {}, [
-      legenda('Caçar shiny quando tiver bônus de shiny', 'shiny'),
-      criar('div', { className: 'duas' }, [
-        campo('Bônus de shiny a partir de (%)', shinyMin, 'Shiny Boost da loja (+100%), Twitch e Kick (+15% cada), multiplicados. 0 desliga.'),
-        campo('Não ir se o bônus acaba em menos de (min)', shinyMinutos),
-        campo('Bônus de shiny e de XP juntos: ganha', prioridade),
-      ]),
-    ]),
-    criar('fieldset', {}, [
-      legenda('Horas por dia (o dia vira às 18:00 de Brasília)', 'horas'),
-      criar('div', { className: 'quatro' }, [campo('Upar (h)', hUpar, '0 = sem cota'), campo('Farmar (h)', hFarm), campo('Ouro (h)', hOuro), campo('Shiny (h)', hShiny)]),
-      criar('div', { className: 'duas' }, [
-        campo('Sem bônus, a cota de upar', estrategia),
-        campo('Com as cotas cumpridas, fazer', padrao),
-      ]),
-    ]),
-    criar('fieldset', {}, [
-      legenda('Boost dos Atrasados (bônus de novato da loja)', 'atrasados'),
-      criar('p', { className: 'nota', textContent: 'Com o boost ligado, a conta upa sempre e troca para a hunt de mais XP/h com mais frequência: o nível sobe rápido e a melhor hunt muda junto. Precisa da automação Ligada e de "Trocar a hunt sozinho". ' + estadoAtrasados }),
-      criar('div', { className: 'duas' }, [
-        criar('label', { className: 'check' }, [uparAtrasados, 'Upar o tempo todo enquanto o boost durar']),
-        campo('Durante o boost, uma troca a cada (min)', intervaloAtrasados, 'mínimo 2'),
-      ]),
-    ]),
-    criar('fieldset', {}, [
-      legenda('Prey (Mochila → Prey)', 'prey'),
-      criar('p', { className: 'nota', textContent: 'Todo dia, quando o Prey renova (18:00), faz a roletada grátis de cada cartela liberada e escolhe o pokémon que dá mais XP/h com o bônus que saiu, pela conta da /hunt. A hunt do Prey entra no ranking da automação. A cartela 2 nunca é comprada. ' + estadoPrey }),
-      criar('label', { className: 'check' }, [preyLigado, 'Roletar e escolher o Prey sozinho']),
-      criar('div', { className: 'duas' }, [
-        criar('label', { className: 'check' }, [preyPagas, 'Roletadas pagas (Coins), dentro do teto']),
-        campo('Teto por dia, todas as cartelas (milhões de Coins)', preyTeto, 'ex.: 15 = 15 mi. A 1ª roletada de cada parte custa 1 mi, e dobra a cada vez.'),
-        campo('Roletar as estrelas até', preyMeta, 'também roleta o bônus quando ele não dá XP (Capture Boost)'),
-      ]),
-    ]),
-    criar('fieldset', {}, [
-      legenda('Vender drops no Mercado (Gemas)', 'venda'),
-      criar('p', { className: 'nota', textContent: 'Anuncia sozinho os drops que passarem do "guardar", 1 Gema (ou o desconto) abaixo do mais barato dos outros, nunca abaixo do seu mínimo. Um anúncio por vez, só um por item. Precisa da Rotom Sniper ligada na conta. O jogo cobra 15% de taxa na venda em Gemas. ' + estadoVenda }),
-      criar('label', { className: 'check' }, [vendaLigada, 'Vender drops sozinho']),
-      ...camposVenda.map((f) => criar('div', { className: 'item-venda' }, [
-        criar('label', { className: 'check' }, [f.ativo, f.nome]),
-        campo('Guardar', f.guardar),
-        campo('Mínimo (Gemas/un)', f.minimo),
-        campo('Lote (0 = tudo)', f.lote),
-      ])),
-      criar('div', { className: 'tres' }, [
-        campo('Desconto (Gemas)', vendaDesconto, 'abaixo do mais barato'),
-        campo('Anúncios abertos no máximo', vendaMax, '5 sem VIP, 15 com VIP'),
-        campo('Olhar o Mercado a cada (min)', vendaACada),
-      ]),
-    ]),
-    criar('fieldset', {}, [
-      legenda('Limites', 'limites'),
-      criar('div', { className: 'duas' }, [campo('Parar de upar no nível', pararNivel), campo('No máximo uma troca a cada (min)', intervalo)]),
-    ]),
+    agora,
+    criar('fieldset', { className: 'planos' }, [criar('legend', { textContent: 'O que essa conta faz' }), ...cartoesPlano]),
+    campoOutland,
+    criar('div', { className: 'campo-seg' }, [criar('span', { textContent: 'Quando for a hora de trocar' }), modoSeg.grupo]),
+    criar('div', { className: 'secoes' }, [secAuto, secAtrasados, secPrey, secVenda, secAvancado]),
     criar('div', { className: 'botoes' }, [salvar, status]),
   ]);
+  sincronizar();
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     salvar.disabled = true;
     status.textContent = '';
     try {
+      const p = plano();
+      if (p === 'uparAte' && !(Number(nivelAte.value) > 0)) throw new Error('diga até qual nível upar');
       const corpo = {
         ativa: ativa.checked,
-        modo: modo.value,
+        modo: modoSeg.valor(),
+        plano: p,
         uparXpDo: uparXpDo.value,
-        bonusEventoMinimo: bonusEvento.value,
+        bonusEventoMinimo: usarEvento.checked ? bonusEvento.value || 100 : 0,
         bonusTotalMinimo: bonusTotal.value,
         minutosMinimosDeEvento: minutos.value,
         horasUpar: hUpar.value,
         horasFarm: hFarm.value,
         horasOuro: hOuro.value,
         horasShiny: hShiny.value,
-        shinyComBonusMinimo: shinyMin.value,
+        shinyComBonusMinimo: usarShiny.checked ? shinyMin.value || 15 : 0,
         minutosMinimosDeBonusShiny: shinyMinutos.value,
-        prioridadeBonus: prioridade.value,
+        prioridadeBonus: prioridadeSeg.valor(),
         padrao: padrao.value,
         bonusAlemDaCota: alemDaCota.value,
         estrategiaUpar: estrategia.value,
-        pararDeUparNoNivel: pararNivel.value === '' ? null : pararNivel.value,
+        pararDeUparNoNivel: p === 'uparAte' ? nivelAte.value : p === 'auto' && pararNivel.value !== '' ? pararNivel.value : null,
         intervaloMinimoMinutos: intervalo.value,
         uparNoAtrasados: uparAtrasados.checked,
         intervaloAtrasadosMinutos: intervaloAtrasados.value,
         preyLigado: preyLigado.checked,
         preyPagas: preyPagas.checked,
         preyTetoDia: preyTeto.value === '' ? 0 : Math.round(Number(preyTeto.value) * 1e6),
-        preyMetaEstrelas: preyMeta.value,
-        farmSempre: farmSempre.checked,
+        preyMetaEstrelas: metaSeg.valor(),
+        preyObjetivo: objetivoPreySeg.valor(),
+        farmSempre: p === 'farm',
         outlandFixa: outlandFixa.value,
         vendaLigada: vendaLigada.checked,
         vendaDesconto: vendaDesconto.value,

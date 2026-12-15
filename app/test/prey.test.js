@@ -66,3 +66,17 @@ test('Prey: as regras salvas não deixam paga sem teto', () => {
   assert.equal(validarRegras({ preyMetaEstrelas: 9 }).preyMetaEstrelas, 5);
   assert.deepEqual(livroDoDia({ dia: 'a', gasto: 5 }, 'b'), { dia: 'b', gasto: 0, roletadas: 0 });
 });
+
+test('Prey para shiny: a regra vale só xp ou shiny, e a leitura pede a conta de shiny/h', async () => {
+  assert.equal(validarRegras({}).preyObjetivo, 'xp');
+  assert.equal(validarRegras({ preyObjetivo: 'shiny' }).preyObjetivo, 'shiny');
+  assert.equal(validarRegras({ preyObjetivo: 'ouro' }).preyObjetivo, 'xp');
+  const { scriptLerPrey } = await import('../src/acoes-jogo.js');
+  assert.ok(scriptLerPrey(true, 'shiny').endsWith('(true, "shiny")'));
+  assert.ok(scriptLerPrey(true).endsWith('(true, "xp")'));
+  assert.ok(scriptLerPrey(true, 'qualquer').endsWith('(true, "xp")'));
+  // A escolha é a mesma (a opção que mais rende na métrica lida); o motivo diz que é para shiny.
+  const p = decidirPrey({ cartelas: [cartela()] }, regras({ preyObjetivo: 'shiny' }), null);
+  assert.deepEqual([p.tipo, p.pk], ['escolher', 2]);
+  assert.match(p.motivo, /mais shiny/);
+});

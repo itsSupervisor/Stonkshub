@@ -99,7 +99,7 @@
         el('div', {}, [
           el('b', { textContent: c.nome }),
           el('small', { textContent: [t.nivel != null ? `Nv ${fmt(t.nivel)}` : null, t.nome].filter(Boolean).join(' · ') || (c.jogo ? c.jogo.nome : '') }),
-          el('em', {}, [el('i', { class: `st ${tipo}` }), ` ${rotulo}${l.hunt ? ` · ${l.hunt.nome} · nível ${fmt(l.hunt.nivel)}` : ''}`]),
+          el('em', {}, [el('i', { class: `st ${tipo}` }), ` ${rotulo}${l.hunt ? ` · ${l.hunt.nome} · ${l.hunt.nivel != null ? `nível ${fmt(l.hunt.nivel)}` : `Outland ${l.hunt.outland}`}` : ''}`]),
         ]),
       ]),
       el('div', { class: 'mc-grupo' }, [

@@ -112,7 +112,14 @@ export class Push {
     // Pelo hub: chega em todos os aparelhos da conta (de qualquer PC). Quem também está inscrito direto neste PC
     // (painel local) não recebe dobrado.
     const diretos = new Set(this.inscricoes.map((x) => x.endpoint));
-    const viaHub = peloHub && peloHub.dados ? this.enviarPeloHub(peloHub, corpo, opcoes, diretos).catch((e) => (this.registrar(`push pelo hub falhou (${e.message})`), 0)) : Promise.resolve(0);
+    this.ultimoEnvio = { em: agora, tag: n.tag, diretos: this.inscricoes.length, hub: null };
+    const viaHub = peloHub && peloHub.dados
+      ? this.enviarPeloHub(peloHub, corpo, opcoes, diretos).catch((e) => {
+          this.ultimoEnvio.hub = { erro: e.message };
+          this.registrar(`push pelo hub falhou (${e.message})`);
+          return 0;
+        })
+      : Promise.resolve(0);
     await Promise.all(
       this.inscricoes.map(async (s) => {
         try {
@@ -128,12 +135,32 @@ export class Push {
       this.inscricoes = this.inscricoes.filter((x) => !mortos.includes(x.endpoint));
       this.salvar();
     }
-    return enviados + (await viaHub);
+    const total = enviados + (await viaHub);
+    this.ultimoEnvio.enviados = total;
+    // Ninguém recebeu: fica no log o motivo (sem aparelho, hub fora, serviço do celular recusou).
+    if (!total) this.registrar(`push "${n.tag}" não chegou a nenhum aparelho: ${this.explicar()}`);
+    return total;
+  }
+
+  // Frase curta para o log e para o botão "Testar" do app.
+  explicar() {
+    const u = this.ultimoEnvio;
+    if (!u) return 'nenhum aviso enviado ainda';
+    const h = u.hub;
+    if (h && h.erro) return `o hub falhou (${h.erro})`;
+    if (h && h.destinos === 0 && !u.diretos) return 'nenhum celular inscrito (abra o app no celular e toque em Ativar notificações)';
+    if (h && h.destinos > 0 && !h.enviados) {
+      const porque = (h.falhas || []).map((f) => `${f.servico} ${f.status}`).join(', ');
+      return `o hub tentou ${h.destinos} aparelho(s) e o serviço do celular recusou${porque ? ` (${porque})` : ''}`;
+    }
+    if (!h && !u.diretos) return 'este PC não está ligado ao hub e não tem celular inscrito';
+    return `enviado para ${u.enviados || 0} aparelho(s)`;
   }
 
   // O aviso vai cifrado para cada aparelho (aes128gcm, com as chaves públicas da inscrição): o hub não lê.
   async enviarPeloHub(hub, corpo, opcoes, pular = new Set()) {
     const destinos = (await hub.destinosPush()).filter((d) => d && !pular.has(d.endpoint) && validarInscricao({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }));
+    this.ultimoEnvio && (this.ultimoEnvio.hub = { destinos: destinos.length, enviados: 0 });
     if (!destinos.length) return 0;
     const itens = [];
     for (const d of destinos.slice(0, 20)) {
@@ -146,6 +173,8 @@ export class Push {
     }
     if (!itens.length) return 0;
     const r = await hub.enviarPush({ itens, ttl: opcoes.TTL, urgencia: opcoes.urgency, topico: opcoes.topic || undefined });
-    return Number(r.enviados) || 0;
+    const enviados = Number(r.enviados) || 0;
+    if (this.ultimoEnvio) this.ultimoEnvio.hub = { destinos: itens.length, enviados, falhas: Array.isArray(r.falhas) ? r.falhas.slice(0, 5) : [] };
+    return enviados;
   }
 }

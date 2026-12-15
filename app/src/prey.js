@@ -14,6 +14,7 @@ export const REGRAS_PREY_PADRAO = Object.freeze({
   preyPagas: false, // roletadas pagas, dentro do teto
   preyTetoDia: 0, // Coins por dia nas roletadas pagas (todas as cartelas somadas)
   preyMetaEstrelas: 4, // roleta as estrelas até chegar nisto (ou o teto acabar)
+  preyObjetivo: 'xp', // 'xp' ou 'shiny': a métrica da conta da /hunt (XP/h ou shiny/h)
 });
 
 // O gasto do dia: { dia, gasto, roletadas }. Zera quando o dia do Prey muda.
@@ -37,6 +38,7 @@ export function decidirPrey(estado, regras, livro) {
   const teto = regras.preyPagas ? Math.max(0, Number(regras.preyTetoDia) || 0) : 0;
   const gold = Number(estado.gold) || 0;
   const meta = Math.min(5, Math.max(1, Number(regras.preyMetaEstrelas) || 4));
+  const pra = regras.preyObjetivo === 'shiny' ? ' (mais shiny)' : '';
   const avisos = [];
 
   for (const c of estado.cartelas) {
@@ -73,7 +75,7 @@ export function decidirPrey(estado, regras, livro) {
         avisos.push(`cartela ${n}: nenhuma das 9 opções tem hunt liberada para o seu nível`);
         continue;
       }
-      return { tipo: 'escolher', cartela: c.i, pk: melhor.pokeId, nome: melhor.nome, motivo: `cartela ${n}: escolher ${melhor.nome || `#${melhor.pokeId}`}` };
+      return { tipo: 'escolher', cartela: c.i, pk: melhor.pokeId, nome: melhor.nome, motivo: `cartela ${n}: escolher ${melhor.nome || `#${melhor.pokeId}`}${pra}` };
     }
   }
   return { tipo: 'nada', motivo: avisos.length ? avisos.join('; ') : 'cartelas do dia prontas' };

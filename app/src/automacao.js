@@ -40,6 +40,14 @@ export const REGRAS_PADRAO = Object.freeze({
   farmSempre: false,
   outlandFixa: 0,
 
+  // O plano da conta (a escolha principal do painel):
+  //   'farm'    → farmar Outland o tempo todo
+  //   'uparAte' → upar até o pararDeUparNoNivel e, nele, ir na hora para a Outland
+  //   'upar'    → upar sempre
+  //   'auto'    → bônus, cotas por dia e padrão (o modo completo)
+  // Sem plano salvo (filtros antigos): farmSempre → 'farm', senão 'auto'.
+  plano: 'auto',
+
   pararDeUparNoNivel: null, // chegou nesse nível → não upa mais
   intervaloMinimoMinutos: 10, // no máximo uma troca de hunt a cada N minutos
 
@@ -53,6 +61,9 @@ export const REGRAS_PADRAO = Object.freeze({
   preyPagas: false,
   preyTetoDia: 0,
   preyMetaEstrelas: 4,
+  // Para que serve o Prey: 'xp' escolhe a opção que mais dá XP; 'shiny' a que mais dá shiny por hora (Spawn e
+  // Capture Boost contam, e a espécie fácil de capturar, como a 1ª evolução de nível baixo, sai na frente).
+  preyObjetivo: 'xp',
 
   // Venda dos drops no Mercado (pela Rotom). Começa desligada; ver venda.js.
   ...REGRAS_VENDA_PADRAO,
@@ -120,8 +131,15 @@ export function validarRegras(entrada = {}) {
   r.preyTetoDia = Math.floor(num(entrada.preyTetoDia, 0, 1e15, 0) || 0);
   r.preyPagas = entrada.preyPagas === true && r.preyTetoDia > 0;
   r.preyMetaEstrelas = Math.floor(num(entrada.preyMetaEstrelas, 1, 5, REGRAS_PADRAO.preyMetaEstrelas));
+  r.preyObjetivo = umDe(entrada.preyObjetivo, ['xp', 'shiny'], 'xp');
   r.farmSempre = entrada.farmSempre === true;
   r.outlandFixa = Math.floor(num(entrada.outlandFixa, 0, OUTLANDS.length, 0));
+  // Filtros antigos (sem plano): "parar no nível N + sem cotas + padrão farmar" é o mesmo que "upar até N".
+  const semCotas = r.horasUpar + r.horasFarm + r.horasOuro + r.horasShiny === 0;
+  const planoAntigo = r.farmSempre ? 'farm' : r.pararDeUparNoNivel && semCotas && r.padrao === 'farm' ? 'uparAte' : 'auto';
+  r.plano = umDe(entrada.plano, ['farm', 'uparAte', 'upar', 'auto'], planoAntigo);
+  if (r.plano === 'uparAte' && !r.pararDeUparNoNivel) throw new Error('Diga até qual nível upar.');
+  r.farmSempre = r.plano === 'farm';
   Object.assign(r, validarVenda(entrada));
   return r;
 }
@@ -147,11 +165,23 @@ export function decidir(leitura, regras, ctx = {}) {
   const restante = (obj) => Math.max(0, (regras[`horas${obj[0].toUpperCase()}${obj.slice(1)}`] || 0) * 60 - uso[obj]);
   const podeUpar = !(regras.pararDeUparNoNivel && nivel != null && nivel >= regras.pararDeUparNoNivel);
 
-  // 0) "Farmar Outland o tempo todo": ganha de tudo, até do Boost dos Atrasados.
-  if (regras.farmSempre) return { alvo: 'farm', motivo: 'farmar Outland o tempo todo (ligado nos filtros)' };
+  const at = ctx.atrasados;
+  const comBoost = regras.uparNoAtrasados !== false && at && at.ativo;
+  const upando = (motivo) => (comBoost
+    ? { alvo: 'upar', atrasados: true, motivo: `${motivo} (Boost dos Atrasados: XP ×${at.mult})` }
+    : { alvo: 'upar', motivo });
+
+  // 0) Planos simples: previsíveis, sem bônus nem cotas no meio.
+  const plano = regras.farmSempre ? 'farm' : regras.plano || 'auto';
+  if (plano === 'farm') return { alvo: 'farm', motivo: 'farmar Outland o tempo todo' };
+  if (plano === 'upar') return upando('upar sempre');
+  if (plano === 'uparAte') {
+    if (podeUpar) return upando(`upar até o nv ${regras.pararDeUparNoNivel}`);
+    // chegou no nível: vai na hora para a Outland, sem esperar o intervalo entre trocas
+    return { alvo: 'farm', imediato: true, motivo: `chegou no nv ${regras.pararDeUparNoNivel}: farmar Outland` };
+  }
 
   // 0b) Boost dos Atrasados: enquanto durar, upar ganha de tudo (é para isso que ele foi comprado).
-  const at = ctx.atrasados;
   if (regras.uparNoAtrasados && at && at.ativo && podeUpar) {
     return { alvo: 'upar', atrasados: true, motivo: `Boost dos Atrasados: XP ×${at.mult} até o nv ${at.alvo}` };
   }

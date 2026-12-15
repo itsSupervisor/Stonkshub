@@ -214,3 +214,36 @@ test('Outland escolhida: vale até a mais alta que o nível abre', () => {
   assert.equal(escolherHunt('farm', ranking, 3600, regras({ outlandFixa: 20 })).outland, 13); // a 20 ainda está fechada
   assert.equal(escolherHunt('farm', ranking, 3600, regras({ outlandFixa: 0 })).outland, 13);
 });
+
+test('Plano "upar até o nível": upa até N e, no N, vai na hora para a Outland', () => {
+  const r = validarRegras({ ativa: true, modo: 'trocar', plano: 'uparAte', pararDeUparNoNivel: 4000, shinyComBonusMinimo: 15 });
+  assert.equal(r.plano, 'uparAte');
+  assert.equal(r.farmSempre, false);
+  const atrasados = { ativo: true, alvo: 4292, nivel: 3999, mult: 10 };
+  const shiny = { mult: 1.3, restaMin: 120 };
+  // antes do nível: upa (com o boost, marca atrasados para trocar mais rápido)
+  assert.equal(decidir(leitura(3999), r, ctx()).alvo, 'upar');
+  assert.equal(decidir(leitura(3999), r, ctx({ atrasados })).atrasados, true);
+  // no nível: farm imediato, mesmo com bônus de shiny, evento de XP ou boost
+  for (const nivel of [4000, 4001]) {
+    const d = decidir(leitura(nivel, evento(500)), r, ctx({ atrasados, bonusShiny: shiny }));
+    assert.equal(d.alvo, 'farm');
+    assert.equal(d.imediato, true);
+  }
+  assert.equal(escolherHunt('farm', ranking, 4000, r).outland, 14);
+  // sem o nível, não salva
+  assert.throws(() => validarRegras({ plano: 'uparAte' }), /nível/);
+});
+
+test('Planos simples: farm e upar sempre; sem plano salvo, os filtros antigos continuam valendo', () => {
+  assert.equal(decidir(leitura(3600, evento(500)), validarRegras({ ativa: true, plano: 'farm' }), ctx()).alvo, 'farm');
+  assert.equal(validarRegras({ plano: 'farm' }).farmSempre, true);
+  assert.equal(decidir(leitura(3600), validarRegras({ ativa: true, plano: 'upar', padrao: 'farm' }), ctx({ bonusShiny: { mult: 2, restaMin: 60 } })).alvo, 'upar');
+  // filtros antigos: farmSempre vira o plano farm; sem ele, o modo completo
+  assert.equal(validarRegras({ farmSempre: true }).plano, 'farm');
+  assert.equal(validarRegras({}).plano, 'auto');
+  assert.equal(validarRegras({ plano: 'xyz' }).plano, 'auto');
+  assert.equal(validarRegras({ pararDeUparNoNivel: 4000, padrao: 'farm' }).plano, 'uparAte');
+  assert.equal(validarRegras({ pararDeUparNoNivel: 4000, padrao: 'farm', horasUpar: 5 }).plano, 'auto');
+  assert.equal(decidir(leitura(3600), validarRegras({ ativa: true, plano: 'auto', padrao: 'ouro' }), ctx()).alvo, 'ouro');
+});

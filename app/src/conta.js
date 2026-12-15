@@ -460,6 +460,7 @@ export class Conta {
       return;
     }
     this.huntsAlvo[d.alvo] = destino;
+    const objetivoAntes = this.objetivoAtual;
     this.objetivoAtual = d.alvo;
     const chave = chaveHunt(destino);
     const ondeVai = `${destino.nome}${destino.outland ? ` · Outland ${destino.outland}` : ''}`;
@@ -484,7 +485,9 @@ export class Conta {
     const agora = Date.now();
     // Com o Boost dos Atrasados o nível sobe rápido e a melhor hunt muda junto: troca com o intervalo dele.
     const regrasDaTroca = d.atrasados ? { ...this.regras, intervaloMinimoMinutos: this.regras.intervaloAtrasadosMinutos } : this.regras;
-    if (!podeTrocar({ ultimaTrocaEm: this.ultimaTrocaEm, agora, regras: regrasDaTroca })) return;
+    // "Upar até o nível N": no nível, a ida para a Outland não espera o intervalo entre trocas.
+    const furaFila = d.imediato && objetivoAntes !== d.alvo;
+    if (!furaFila && !podeTrocar({ ultimaTrocaEm: this.ultimaTrocaEm, agora, regras: regrasDaTroca })) return;
     this.ultimaTrocaEm = agora;
     const wc = this.webContents;
     if (!wc) return;
@@ -834,7 +837,7 @@ export class Conta {
     if (!wc) return;
     this.preyEm = Date.now();
     this.preyPendente = false;
-    const lido = await comLimite(wc.executeJavaScript(scriptLerPrey(true), true), 60_000, 'a leitura do Prey demorou demais');
+    const lido = await comLimite(wc.executeJavaScript(scriptLerPrey(true, r.preyObjetivo), true), 60_000, 'a leitura do Prey demorou demais');
     if (!lido || !lido.ok) {
       this.preyEstado = { em: Date.now(), motivo: (lido && lido.motivo) || 'sem resposta do jogo' };
       return;

@@ -223,7 +223,7 @@ export function iniciarPainel({ config, pastaDados, pastaPublica, estadoGeral, e
   });
   app.post('/api/push/teste', async (req, res) => {
     const n = await push.enviar({ titulo: 'StonksHUB', corpo: 'Teste: as notificações chegam neste aparelho.', tag: 'teste', url: '/app/', conta: null, acoes: [], insistente: false }, { urgente: true });
-    res.json({ ok: true, resultado: n ? `enviado para ${n} aparelho(s)` : 'nenhum aparelho inscrito' });
+    res.json({ ok: true, resultado: n ? `enviado para ${n} aparelho(s)` : push.explicar() });
   });
 
   // Torre Eterna: ligar, andar alvo e minutos depois da virada.
