@@ -89,6 +89,11 @@ export function lerTelaDoJogo(nomesDosDrops) {
     if (t.diamantes == null) t.diamantes = doCampo('tr-diamantes') ?? doEstado(eu && eu.diamonds);
     if (t.gemas == null) t.gemas = doCampo('tr-gemas') ?? doEstado(eu && eu.orbs);
     if (t.nivel == null) t.nivel = doCampo('tr-level') ?? doEstado(eu && eu.level);
+    // O HTML do jogo nasce com "1" no nível (#tr-level) até os dados chegarem. O estado da /hunt manda; sem ele,
+    // um 1 é tratado como "ainda não sei" (senão a automação e o painel acham que a conta é nível 1).
+    const nivelEstado = doEstado(eu && eu.level);
+    if (nivelEstado != null && nivelEstado > 0) t.nivel = nivelEstado;
+    else if (t.nivel === 1) t.nivel = null;
     // Quanto falta para o próximo nível. Desde a v1.542 o jogo só escreve a porcentagem em #tr-xp-txt ("41,27%"), e no
     // Ultra o painel inteiro some. Primeiro vem do estado (xp, xpNivel, xpProximo, a mesma conta que o jogo faz), e
     // só sem ele vem do texto da barra.

@@ -259,6 +259,10 @@ const ICONES_FILTRO = {
 // Outlands: número → nível mínimo (o mesmo de src/automacao.js, lido do mapa do jogo em 08/12/2026).
 const OUTLANDS_NIVEL = [0, 0, 0, 1000, 1250, 1500, 1800, 2000, 2250, 2500, 3000, 3250, 3500, 4000, 5000, 6000, 7000, 8000, 10000, 11000,
   12000, 14000, 15000, 17000, 19000, 21000, 24000, 28000, 32000, 36000, 38000, 40000, 41000, 43000, 45000, 48000, 52000, 58000, 60000, 65000];
+const rotuloOutland = (i, nivel) => {
+  const min = OUTLANDS_NIVEL[i];
+  return `Outland ${i + 1}${min ? ` (nv ${min.toLocaleString('pt-BR')}+)` : ''}${nivel != null && Number(nivel) < min ? ' · ainda fechada' : ''}`;
+};
 // Drops que a venda conhece (os mesmos de src/venda.js).
 // Imagens do próprio jogo, carregadas do pokeidle.io (não copiadas para cá).
 const ITENS_VENDA = [
@@ -329,8 +333,10 @@ function formularioAutomacao(c) {
   const nivelConta = c.leitura && c.leitura.treinador && c.leitura.treinador.nivel;
   const outlandFixa = escolha(String(r.outlandFixa || 0), [
     ['0', 'A mais alta que o nível abre'],
-    ...OUTLANDS_NIVEL.map((min, i) => [String(i + 1), `Outland ${i + 1}${min ? ` (nv ${min.toLocaleString('pt-BR')}+)` : ''}${nivelConta != null && nivelConta < min ? ' · ainda fechada' : ''}`]),
+    ...OUTLANDS_NIVEL.map((min, i) => [String(i + 1), rotuloOutland(i, nivelConta)]),
   ]);
+  outlandFixa.classList.add('sel-outland');
+  outlandFixa.dataset.conta = String(c.id);
   const campoOutland = campo('Qual Outland', outlandFixa, 'Se o nível ainda não abre a escolhida, vai na mais alta liberada.');
 
   // ----- Automático: bônus e horas -----
@@ -565,7 +571,14 @@ function formularioAutomacao(c) {
 
 function montarFormularios(contas) {
   for (const c of contas) {
-    if (formulariosMontados.has(c.id) || !c.automacao) continue;
+    if (formulariosMontados.has(c.id)) {
+      // O formulário é montado uma vez só; o "ainda fechada" das Outlands acompanha o nível de agora.
+      const nivel = c.leitura && c.leitura.treinador && c.leitura.treinador.nivel;
+      const sel = [...document.querySelectorAll('select.sel-outland')].find((s) => s.dataset.conta === String(c.id));
+      if (sel && nivel != null) OUTLANDS_NIVEL.forEach((_, i) => { if (sel.options[i + 1]) sel.options[i + 1].textContent = rotuloOutland(i, nivel); });
+      continue;
+    }
+    if (!c.automacao) continue;
     formulariosMontados.add(c.id);
     $('automacoes').append(formularioAutomacao(c));
   }

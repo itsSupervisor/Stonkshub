@@ -253,6 +253,14 @@ test('leitor: XP do treinador no nível no Ultra (estado da /hunt, senão a porc
     l = lerTelaDoJogo([]);
     assert.equal(l.treinador.nivel, 633);
     assert.deepEqual(l.treinador.progresso, { pct: 41.27, dentro: null, faixa: null, falta: null });
+    // Jogo carregando: o HTML nasce com "1" no nível. Sem o estado, isso não vira nível 1.
+    globalThis.document = pagina({ 'tr-level': '1', 'tr-gold': '5' });
+    l = lerTelaDoJogo([]);
+    assert.equal(l.treinador.nivel, null);
+    // Com o estado, vale o nível de verdade.
+    globalThis.window = { __pokeidleHunt: { calculo: { eu: () => ({ level: 4003 }) } } };
+    l = lerTelaDoJogo([]);
+    assert.equal(l.treinador.nivel, 4003);
   } finally {
     globalThis.document = antes.document;
     globalThis.window = antes.window;
