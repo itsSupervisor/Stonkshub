@@ -10,7 +10,7 @@ import { validarTorre, estadoDoDia, deveSubirTorre, resultadoDaTorre, nomeDoAlvo
 import { scriptVigiaShiny, lerShinys, textoShiny } from './shiny.js';
 import { decidir, podeTrocar, estaNaHunt, escolherHunt, objetivoDaHunt, diaDasCotas, REGRAS_PADRAO } from './automacao.js';
 import { PonteRotom } from './rotom-ponte.js';
-import { scriptLimitarFps } from './ajustes.js';
+import { scriptLimitarFps, bloquearRastreador } from './ajustes.js';
 import { CHAVES_RADAR, contabilizarRadar, validarCompraRadar, validarReposicaoRadar, aplicarNoRadar, precisaGravar, conflitoPokemon, escolhaVazia } from './radar.js';
 import {
   contabilizar, checarOrcamento, montarRegra, montarRadar, slotsUsados, slotsMaximos, validarOrcamento, ORCAMENTO_PADRAO,
@@ -669,7 +669,15 @@ export class Conta {
   // `extensoes`: pastas de extensões (ex.: a /hunt) carregadas na sessão da conta antes de abrir o jogo.
   async iniciar(janela, zoom = 1, extensoes = []) {
     const ses = session.fromPartition(`persist:conta-${this.id}`);
-    const api = ses.extensions || ses; // Electron 36+: session.extensions
+    // Mais leve: sem corretor ortográfico (o dicionário fica na memória) e sem os rastreadores de anúncio do site.
+    if (!ses.__stonksLeve) {
+      ses.__stonksLeve = true;
+      try {
+        ses.setSpellCheckerEnabled(false);
+      } catch {}
+      ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (det, responder) => responder({ cancel: bloquearRastreador(det.url) }));
+    }
+    const api =ses.extensions || ses; // Electron 36+: session.extensions
     for (const pasta of extensoes) {
       if (!fs.existsSync(path.join(pasta, 'manifest.json'))) {
         this.registrar(`extensão não encontrada: ${path.basename(pasta)}`);
@@ -693,6 +701,8 @@ export class Conta {
         sandbox: true,
         nodeIntegration: false,
         backgroundThrottling: false, // o jogo só caça enquanto a página estiver viva
+        spellcheck: false,
+        enableWebSQL: false,
       },
     });
     const wc = this.view.webContents;

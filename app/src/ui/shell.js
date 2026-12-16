@@ -347,5 +347,7 @@ window.launcher.aoSkin((t) => aplicarSkinNaPagina(t));
 window.launcher.skins.atual().then(aplicarSkinNaPagina).catch(() => {});
 window.addEventListener('stonks:atualizar', () => atualizar());
 atualizar();
-setInterval(atualizar, 3000);
-setInterval(desenharEvento, 1000);
+// Janela minimizada ou escondida: a barra não se redesenha (ninguém está vendo). Volta na hora ao abrir.
+setInterval(() => { if (!document.hidden) atualizar(); }, 3000);
+setInterval(() => { if (!document.hidden) desenharEvento(); }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { atualizar(); desenharEvento(); } });

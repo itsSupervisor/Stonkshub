@@ -251,7 +251,10 @@ export function lerTelaDoJogo(nomesDosDrops) {
       const nomeEl = linha.querySelector('.pl-nome');
       const nomeMain = nomeEl ? String(nomeEl.textContent || '').replace(/\s+/g, ' ').replace(/\s*(Nv|Lv)\.?\s*\d.*$/i, '').trim().slice(0, 40) : '';
       let imagem = null;
-      const fonte = linha.querySelector('canvas, img');
+      // Mais leve: a foto só é tirada de novo quando o main muda ou a cada 10 min.
+      const guardado = window.__stonksMain;
+      if (guardado && guardado.nome === nomeMain && guardado.imagem && Date.now() - guardado.em < 600000) imagem = guardado.imagem;
+      const fonte = imagem ? null : linha.querySelector('canvas, img');
       const w = fonte && (fonte.tagName === 'CANVAS' ? fonte.width : fonte.naturalWidth);
       const h = fonte && (fonte.tagName === 'CANVAS' ? fonte.height : fonte.naturalHeight);
       if (w > 1 && h > 1) {
@@ -264,7 +267,10 @@ export function lerTelaDoJogo(nomesDosDrops) {
         ctx.drawImage(fonte, (48 - nw) >> 1, (48 - nh) >> 1, nw, nh);
         const url = cv.toDataURL('image/png');
         // Canvas ainda vazio (sprite carregando) vira um PNG minúsculo: ignora.
-        if (url.startsWith('data:image/png') && url.length > 400 && url.length < 30000) imagem = url;
+        if (url.startsWith('data:image/png') && url.length > 400 && url.length < 30000) {
+          imagem = url;
+          window.__stonksMain = { nome: nomeMain, imagem, em: Date.now() };
+        }
       }
       if (nomeMain || imagem) main = { nome: nomeMain || null, imagem };
     }

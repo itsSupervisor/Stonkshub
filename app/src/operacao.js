@@ -13,6 +13,11 @@ export function limparLinha(texto, segredos = []) {
   return t.replace(/sessao=[a-f0-9]{16,}/gi, 'sessao=***');
 }
 
+// Linhas que só enchem o disco: o rastreador de anúncio do site barrado (milhares por dia, sem utilidade).
+export function ehRuido(texto) {
+  return /Failed to load URL: https?:\/\/(www\.)?facebook\.com\/tr\b/.test(String(texto));
+}
+
 export class Log {
   constructor(pasta, segredos = []) {
     this.pasta = pasta;
@@ -39,6 +44,7 @@ export class Log {
   }
 
   escrever(nivel, ...partes) {
+    if (ehRuido(format(...partes))) return;
     const linha = `${new Date().toISOString()} ${nivel} ${limparLinha(format(...partes), this.segredos).replace(/\s*\n\s*/g, ' ⏎ ')}\n`;
     try {
       this.girar();

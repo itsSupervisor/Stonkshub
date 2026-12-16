@@ -14,11 +14,12 @@ import { Lives } from './lives.js';
 // Aviso de memória: acima disso (% da RAM do PC em uso), o launcher avisa e diz quanto é dele.
 const AVISO_RAM_PC = 85;
 import { Extensoes } from './extensoes.js';
-import { validarAjustes, carregarAjustes, salvarAjustes, fpsAgora, contasParaRecarregar, FPS, RECARGA_HORAS, VOLTAR_MINUTOS } from './ajustes.js';
+import { validarAjustes, carregarAjustes, salvarAjustes, fpsAgora, contasParaRecarregar, contasPesadas, FPS, RECARGA_HORAS, VOLTAR_MINUTOS } from './ajustes.js';
 import { Skins, paraTela, escreverArquivoSkin, lerImagem, CORES, ESTILOS, FONTES, ENFEITES, MAX_IMAGEM_SKIN, MAX_IMAGEM_PEQUENA, MAX_ARQUIVO_SKIN } from './skins.js';
 import { validarLives } from './lives-regras.js';
 import { validarTorre, nomeDoAlvo } from './torre.js';
 import { Push, montarNotificacao } from './push.js';
+import { memoriaDe } from './lives-leve.js';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
@@ -45,7 +46,7 @@ const ACOES_PERMITIDAS = new Set(['recarregar', 'jogar-aqui', 'pausar', 'retomar
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
-app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,SpareRendererForSitePerProcess');
 
 // Só para desenvolvimento: LAUNCHER_DEPURAR=1 abre a depuração do Chromium em 127.0.0.1:9229 (ou na porta de LAUNCHER_DEPURAR_PORTA)
 // (permite ler o texto das páginas para ajustar o leitor). Nunca ligar em produção.
@@ -975,6 +976,30 @@ async function talvezRecarregar() {
   }
 }
 
+// Conta que inchou de memória (acima de ~1,2 GB): recarrega só ela, uma por vez e no máximo a cada 30 min.
+// Pula a que está na Torre, a que você está usando e a que você mexeu há pouco.
+async function talvezRecarregarPesadas() {
+  if (recarregando) return;
+  const metricas = app.getAppMetrics();
+  const lista = contas.map((c) => {
+    let mb = 0;
+    try {
+      if (c.webContents) mb = memoriaDe(c.webContents, metricas);
+    } catch {}
+    return { id: c.id, estado: c.estado(), naTorre: c.naTorre, mb, ultimoToque: c.ultimoToque, recarregadaPorRamEm: c.recarregadaPorRamEm };
+  });
+  const [id] = contasPesadas(lista, { modo: ui.modo, foco: ui.foco });
+  const c = id && contas.find((x) => x.id === id);
+  if (!c) return;
+  recarregando = true;
+  try {
+    c.recarregadaPorRamEm = Date.now();
+    await c.recarregar(`memória alta: ${lista.find((x) => x.id === id).mb} MB`).catch(() => {});
+  } finally {
+    recarregando = false;
+  }
+}
+
 function aplicarAjustes() {
   log.escrever('INFO', 'início automático:', configurarInicioAutomatico(app, ajustes.iniciarComSistema, ajustes.iniciarMinimizado));
   if (ajustes.rodarNoFundo) criarTray();
@@ -1095,6 +1120,7 @@ async function principal() {
     atualizarSono();
     atualizarFps();
     talvezRecarregar().catch(() => {});
+    talvezRecarregarPesadas().catch(() => {});
   }, 15_000);
   // Primeira abertura: as contas só abrem depois das boas-vindas (entrar no StonksHUB e escolher o jogo).
   if (!precisaBoasVindas()) abrindoContas = abrirContas().catch((e) => log.escrever('ERRO', `abrir as contas: ${e.message}`));

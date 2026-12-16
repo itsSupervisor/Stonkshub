@@ -69,6 +69,36 @@ export function contasParaRecarregar(contas, { modo, foco, agora = Date.now() })
     .map((c) => c.id);
 }
 
+// Conta que inchou: recarrega a página quando passa do limite de RAM (no máximo uma vez a cada 30 min por conta).
+// Só conta jogando, fora da torre, que não está em foco e em que ninguém mexeu há pouco.
+export const LIMITE_RAM_CONTA_MB = 1200;
+export const RECARGA_RAM_MIN_MS = 30 * 60_000;
+export function contasPesadas(contas, { modo, foco, agora = Date.now(), limiteMb = LIMITE_RAM_CONTA_MB } = {}) {
+  return contas
+    .filter((c) => c.estado === 'jogando' && !c.naTorre && c.mb > limiteMb)
+    .filter((c) => !(modo === 'foco' && c.id === foco))
+    .filter((c) => !(c.ultimoToque && agora - c.ultimoToque < TOQUE_RECENTE_MS))
+    .filter((c) => !(c.recarregadaPorRamEm && agora - c.recarregadaPorRamEm < RECARGA_RAM_MIN_MS))
+    .map((c) => c.id);
+}
+
+// Rastreadores de anúncio e estatística que o site do jogo carrega: não fazem parte do jogo, só gastam rede e CPU.
+// O login (Google, Discord) e o captcha da Cloudflare passam.
+const RASTREADOR = /(^|\.)(google-analytics\.com|googletagmanager\.com|doubleclick\.net|googlesyndication\.com|hotjar\.com|clarity\.ms|segment\.io|tiktok\.com|analytics\.tiktok\.com)$/i;
+export function bloquearRastreador(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (RASTREADOR.test(u.hostname)) return true;
+  // Pixel do Facebook: só o script de eventos e o /tr. O login com Facebook (se existir) continua.
+  if (/(^|\.)facebook\.com$/i.test(u.hostname) && /^\/tr\/?$/.test(u.pathname)) return true;
+  if (/^connect\.facebook\.net$/i.test(u.hostname) && /\/fbevents\.js$|\/signals\//.test(u.pathname)) return true;
+  return false;
+}
+
 // Limita os quadros do jogo trocando o requestAnimationFrame da página (só desenha menos: o jogo e o servidor
 // continuam iguais). Roda de novo para mudar o alvo; 0 devolve o ritmo normal.
 export function scriptLimitarFps(alvo) {
