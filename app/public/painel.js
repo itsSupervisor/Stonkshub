@@ -117,6 +117,13 @@ function renderInicio(j) {
   $('evento').innerHTML = ev
     ? `<div class="event"><span><span class="rotulo">EVENTO</span> &nbsp;<b>${esc(ev.descricao)}</b></span><b class="tempo" data-fim="${Date.now() + (ev.restaSegundos || 0) * 1000}">${duracao(ev.restaSegundos || 0)}</b></div>`
     : '';
+  if (typeof quadroDropsDia === 'function') {
+    const html = quadroDropsDia(contas);
+    if ($('drops-dia').dataset.html !== html) {
+      $('drops-dia').innerHTML = html;
+      $('drops-dia').dataset.html = html;
+    }
+  }
   const pedem = contas.filter((c) => ESPERA_VOCE.has(c.estado) || (c.estoque && c.estoque.baixo));
   $('decisoes').innerHTML = pedem
     .map((c) => {

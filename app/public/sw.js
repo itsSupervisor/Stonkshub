@@ -1,8 +1,8 @@
 // Service worker do StonksHUB: deixa o painel instalável (PWA), guarda a "casca" para abrir rápido e recebe as
 // notificações (Web Push). Os dados (/api) nunca são guardados: sempre vêm do servidor.
 importScripts('/cripto.js');
-const VERSAO = 'stonkshub-v17';
-const CASCA = ['/app/', '/tokens.css', '/painel.css', '/painel.js', '/radar.js', '/sniper.js', '/lives.js', '/torre.js', '/app.js', '/cripto.js', '/transporte.js', '/conta.js', '/vitrine.js', '/apoio.js', '/extensoes.js', '/manifest.webmanifest', '/icones/logo-simples.svg', '/icones/icone-192.png'];
+const VERSAO = 'stonkshub-v19';
+const CASCA = ['/app/', '/tokens.css', '/painel.css', '/painel.js', '/radar.js', '/sniper.js', '/lives.js', '/drops-dia.js', '/torre.js', '/app.js', '/cripto.js', '/transporte.js', '/conta.js', '/vitrine.js', '/apoio.js', '/extensoes.js', '/manifest.webmanifest', '/icones/logo-simples.svg', '/icones/icone-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(CASCA)).catch(() => {}));

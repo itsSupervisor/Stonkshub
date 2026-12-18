@@ -354,3 +354,16 @@ details.secao[open] > summary::after { transform: rotate(-135deg); }
 .form-auto details.mais-opcoes > summary { cursor: pointer; font-size: .9rem; opacity: .8; padding: 4px 0; }
 .form-auto .segmentos.estrelas { grid-template-columns: repeat(5, 1fr); }
 .form-auto .segmentos.estrelas label { letter-spacing: -1px; font-size: 13px; }
+
+/* Histórico de drops por dia (Início) */
+#drops-dia .drops-dia { margin: 12px 0; }
+#drops-dia .drops-dia h3 { margin: 0 0 4px; }
+.dd-dia { border-top: 1px solid var(--line); padding: 8px 0; }
+.dd-dia > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.dd-dia > summary::-webkit-details-marker { display: none; }
+.dd-dia > summary .dd-data { font-weight: 700; }
+.dd-dia > summary .dd-data::before { content: '▸ '; opacity: .6; }
+.dd-dia[open] > summary .dd-data::before { content: '▾ '; }
+.dd-dia > summary .achados { margin: 4px 0 0; }
+.dd-contas { padding: 6px 0 0 14px; display: grid; gap: 6px; }
+.dd-conta .achados { margin: 2px 0 0; }

@@ -8,6 +8,7 @@ import { decidirPrey, livroDoDia } from './prey.js';
 import { decidirVenda, scriptLerVenda, scriptAnunciar, ITENS_VENDA } from './venda.js';
 import { validarTorre, estadoDoDia, deveSubirTorre, resultadoDaTorre, nomeDoAlvo, TENTATIVAS_POR_DIA } from './torre.js';
 import { scriptVigiaShiny, lerShinys, textoShiny } from './shiny.js';
+import { livroVazio, somarLeitura, marcarReset, scriptResetSessao, diasParaPainel } from './dropsDia.js';
 import { decidir, podeTrocar, estaNaHunt, escolherHunt, objetivoDaHunt, diaDasCotas, REGRAS_PADRAO } from './automacao.js';
 import { PonteRotom } from './rotom-ponte.js';
 import { scriptLimitarFps, bloquearRastreador } from './ajustes.js';
@@ -158,6 +159,31 @@ export class Conta {
     } catch {
       /* primeira vez */
     }
+  }
+
+  carregarDropsDia() {
+    if (this.dropsDia) return;
+    this.arquivoDropsDia = path.join(path.dirname(this.arquivoHistorico), `${this.id}-drops-dia.json`);
+    this.dropsDia = livroVazio();
+    try {
+      const salvo = JSON.parse(fs.readFileSync(this.arquivoDropsDia, 'utf8'));
+      if (salvo && salvo.dias) this.dropsDia = salvo;
+    } catch {
+      /* primeira vez */
+    }
+  }
+
+  async verificarDropsDia(leitura) {
+    this.carregarDropsDia();
+    const { livro, virouDia } = somarLeitura(this.dropsDia, leitura, Date.now());
+    this.dropsDia = livro;
+    if (virouDia && !this.naTorre && !this.naBoss) {
+      const wc = this.webContents;
+      const r = wc ? await comLimite(wc.executeJavaScript(scriptResetSessao(), true), 20_000, 'o reset da sessão demorou demais').catch((e) => ({ ok: false, motivo: e.message })) : { ok: false, motivo: 'conta fechada' };
+      marcarReset(this.dropsDia, !!(r && r.ok), Date.now());
+      this.registrar(r && r.ok ? 'virou o dia: zerei a Sessão do jogo (drops guardados no histórico)' : `não consegui zerar a Sessão do jogo: ${String((r && r.motivo) || 'sem resposta').slice(0, 150)}`);
+    }
+    fs.writeFile(this.arquivoDropsDia, JSON.stringify(this.dropsDia), () => {});
   }
 
   get temRadar() {
@@ -957,6 +983,7 @@ export class Conta {
         this.vendaEstado = { em: Date.now(), motivo: `erro: ${String(erro.message || erro).slice(0, 200)}` };
       });
       this.gravarHistoricoSePreciso(leitura);
+      await this.verificarDropsDia(leitura).catch((erro) => this.registrar(`drops do dia: ${String(erro.message || erro).slice(0, 200)}`));
       await this.verificarSniper().catch((erro) => {
         this.sniper.erro = String(erro.message || erro).slice(0, 200);
       });
@@ -1102,6 +1129,7 @@ export class Conta {
       leitura: this.ultimaLeitura,
       estoque: this.estoque,
       valorDropsEmGemas: valorDrops,
+      dropsPorDia: (this.carregarDropsDia(), diasParaPainel(this.dropsDia, 30)),
       ultimoErro: this.ultimoErro,
       eventos: this.eventos.slice(0, 8),
       automacao: {
