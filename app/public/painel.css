@@ -209,6 +209,19 @@ input[type="checkbox"]:checked::after { transform: translateX(16px); background:
 .regras .regra.pausada { opacity: .6; }
 .historico { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
 .historico small { color: var(--muted); }
+/* Lives: quadro de pontos de todas as contas */
+#lives-total { margin-bottom: 14px; }
+.pontos-lives .total-geral { font-size: 20px; font-weight: 700; }
+.pontos-lives .rolar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabela-pontos { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tabela-pontos th, .tabela-pontos td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.tabela-pontos th:first-child, .tabela-pontos td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.tabela-pontos th { color: var(--muted); font-weight: 600; }
+.tabela-pontos tfoot td { border-bottom: 0; border-top: 2px solid var(--line); }
+.tabela-pontos .plat { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-right: 4px; color: #fff; }
+.tabela-pontos .plat-twitch { background: #9146ff; }
+.tabela-pontos .plat-kick { background: #53fc18; color: #000; }
+.tabela-pontos .ao-vivo { color: #e5484d; font-size: 10px; }
 
 /* ---------- StonksHUB: entrar, vincular e conta ---------- */
 html:not([data-modo="hub"]) [data-so-hub] { display: none !important; }

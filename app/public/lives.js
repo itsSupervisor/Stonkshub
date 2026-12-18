@@ -22,7 +22,7 @@ function cartaoLives(c) {
   const plat = {};
   const blocosPlat = ['twitch', 'kick'].map((p) => {
     const lig = criar('input', { type: 'checkbox', checked: r[p].ligado });
-    const canais = escolha(String(r[p].canais), (p === 'twitch' ? [0, 1, 2] : [0, 1, 2, 3, 4]).map((n) => [String(n), n === 0 ? 'nenhum' : n === 1 ? '1 canal' : `${n} canais`]));
+    const canais = escolha(String(r[p].canais), [...new Set([...(p === 'twitch' ? [0, 1, 2] : [0, 1, 2, 3, 4]), Number(r[p].canais) || 0])].sort((x, y) => x - y).map((n) => [String(n), n === 0 ? 'nenhum' : n === 1 ? '1 canal' : `${n} canais`]));
     const fav = criar('input', { type: 'text', value: r[p].favoritos.join(', '), placeholder: 'ex.: rodil, kennzy (vazio = automático)' });
     plat[p] = { lig, canais, fav };
     return criar('fieldset', {}, [
@@ -96,16 +96,64 @@ function cartaoLives(c) {
     const slots = l.slots.length
       ? l.slots.map((s) => {
           const e = s.estado || {};
-          const situacao = !s.canal ? 'sem canal ao vivo' : e.precisaEntrar ? 'precisa entrar' : e.erro ? 'erro: ' + e.erro : !e.lidoEm ? 'abrindo' : e.tocando ? 'assistindo' : 'parado';
+          const situacao = !s.canal ? 'sem canal ao vivo' : e.precisaEntrar ? 'precisa entrar' : e.erro ? 'erro: ' + e.erro : !e.lidoEm ? 'abrindo' : e.tocando ? 'assistindo' : s.semVideo && e.offline ? 'saiu do ar' : s.semVideo && e.live ? 'contando (sem vídeo)' : 'parado';
           const plano = e.plano ? (e.plano.esperando ? ` · ${NOME_TIPO[e.plano.tipo]} ${e.plano.horas} h: faltam ${fmt(e.plano.falta)}` : ` · resgatando ${NOME_TIPO[e.plano.tipo]}`) : '';
           return `<li><b>${NOME_PLAT[s.plataforma]}</b> ${esc(s.canal || '—')} · ${esc(situacao)}${e.pontos != null ? ' · <b>' + fmt(e.pontos) + '</b> pts' : ''}${esc(plano)}</li>`;
         }).join('')
       : '<li>Nenhuma live aberta.</li>';
     const ult = l.ultimoResgate ? `Último resgate: ${fmt(l.ultimoResgate.horas)} h de ${NOME_TIPO[l.ultimoResgate.tipo]} (${NOME_PLAT[l.ultimoResgate.plataforma]} · ${esc(l.ultimoResgate.canal)}, ${new Date(l.ultimoResgate.confirmadoEm).toLocaleString('pt-BR')})` : 'Nenhum resgate ainda.';
     const entrando = (l.entrandoEm || []).length ? ` · aguardando login: ${l.entrandoEm.map((p) => NOME_PLAT[p]).join(', ')}` : '';
-    vivo.innerHTML = `<ul class="historico">${slots}</ul><div class="linha">${ult}${entrando}</div><div class="linha">Bônus agora: ${typeof bonusTxt === 'function' ? bonusTxt(b) : ''}</div>`;
+    const soma = somarPontosLives([c2]);
+    const totalConta = `<div class="linha">Pontos desta conta: <b>${fmt(soma.total)}</b> (Twitch ${fmt(soma.porPlat.twitch)} · Kick ${fmt(soma.porPlat.kick)})</div>`;
+    vivo.innerHTML = `${totalConta}<ul class="historico">${slots}</ul><div class="linha">${ult}${entrando}</div><div class="linha">Bônus agora: ${typeof bonusTxt === 'function' ? bonusTxt(b) : ''}</div>`;
   };
   return { caixa, vivo: atualizarVivo };
+}
+
+// Pontos de todas as lives: total geral, por plataforma, por conta e live por live.
+// Usa os pontos guardados de cada canal (mem.pontos) e marca as lives abertas agora.
+function somarPontosLives(contas) {
+  const linhas = new Map();
+  const porConta = {};
+  const porPlat = { twitch: 0, kick: 0 };
+  let total = 0;
+  for (const c of contas) {
+    const l = c.lives || {};
+    porConta[c.id] = 0;
+    const abertas = new Set((l.slots || []).filter((s) => s.canal).map((s) => `${s.plataforma}:${String(s.canal).toLowerCase()}`));
+    for (const p of ['twitch', 'kick']) {
+      for (const [canal, v] of Object.entries((l.pontos || {})[p] || {})) {
+        const pts = Number(v) || 0;
+        const chave = `${p}:${canal.toLowerCase()}`;
+        if (!pts && !abertas.has(chave)) continue;
+        if (!linhas.has(chave)) linhas.set(chave, { plataforma: p, canal, porConta: {}, total: 0, aberta: false });
+        const linha = linhas.get(chave);
+        linha.porConta[c.id] = pts;
+        linha.total += pts;
+        if (abertas.has(chave)) linha.aberta = true;
+        porConta[c.id] += pts;
+        porPlat[p] += pts;
+        total += pts;
+      }
+    }
+  }
+  return { total, porPlat, porConta, linhas: [...linhas.values()].sort((a, b) => b.total - a.total || a.canal.localeCompare(b.canal)) };
+}
+
+function quadroPontosLives(contas) {
+  const s = somarPontosLives(contas);
+  const cab = contas.map((c) => `<th>${esc(c.nome)}</th>`).join('');
+  const corpo = s.linhas.length
+    ? s.linhas
+        .map((l) => `<tr><td><span class="plat plat-${l.plataforma}">${NOME_PLAT[l.plataforma]}</span> ${esc(l.canal)}${l.aberta ? ' <span class="ao-vivo" title="assistindo agora">●</span>' : ''}</td>${contas.map((c) => `<td>${l.porConta[c.id] ? fmt(l.porConta[c.id]) : '—'}</td>`).join('')}<td><b>${fmt(l.total)}</b></td></tr>`)
+        .join('')
+    : `<tr><td colspan="${contas.length + 2}">Ainda sem pontos lidos.</td></tr>`;
+  const pe = `<tr><td><b>Total</b></td>${contas.map((c) => `<td><b>${fmt(s.porConta[c.id])}</b></td>`).join('')}<td><b>${fmt(s.total)}</b></td></tr>`;
+  return `<div class="form-auto pontos-lives">
+    <div class="topo"><h2>Pontos das lives</h2><span class="total-geral">${fmt(s.total)} pts</span></div>
+    <p class="nota">Twitch: <b>${fmt(s.porPlat.twitch)}</b> · Kick: <b>${fmt(s.porPlat.kick)}</b> · ${s.linhas.length} lives com pontos · ● = assistindo agora. Os pontos são de cada canal: o resgate usa os pontos do canal onde é feito.</p>
+    <div class="rolar"><table class="tabela-pontos"><thead><tr><th>Live</th>${cab}<th>Total</th></tr></thead><tbody>${corpo}</tbody><tfoot>${pe}</tfoot></table></div>
+  </div>`;
 }
 
 function atualizarLives(contas) {
@@ -113,6 +161,8 @@ function atualizarLives(contas) {
   if (!lugar) return;
   const com = contas.filter((c) => c.lives);
   document.getElementById('secao-lives').hidden = com.length === 0;
+  const total = document.getElementById('lives-total');
+  if (total) total.innerHTML = com.length ? quadroPontosLives(com) : '';
   for (const c of com) {
     if (!livesMontadas.has(c.id)) {
       const m = cartaoLives(c);
